@@ -2,6 +2,8 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
+from src.routes import router as main_route
+
 from core.config import settings
 from core.database import engine, Base
 from core.extensions import configure_cors
@@ -70,10 +72,6 @@ def create_app() -> FastAPI:
         }
 
     # Inclusion des routes par modules
-    #from src.geography.routes import router as geo_router
-    # from src.complaints.routes import router as complaints_router
-
-    #app.include_router(geo_router, prefix="/api/v1/geography", tags=["Geography"])
-    # app.include_router(complaints_router, prefix="/api/v1/complaints", tags=["Complaints"])
+    app.include_router(main_route)
 
     return app
