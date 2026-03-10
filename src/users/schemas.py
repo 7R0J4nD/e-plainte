@@ -9,6 +9,22 @@ class RoleBase(BaseModel):
     description: Optional[str] = None
 
 
+class RoleCreate(RoleBase):
+    pass
+
+
+class RoleUpdate(BaseModel):
+    label: Optional[str] = None
+    description: Optional[str] = None
+
+
+class RoleOut(RoleBase):
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class UserBase(BaseModel):
     firstname: str | None
     last_name: str | None

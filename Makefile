@@ -28,10 +28,6 @@ clean: ## Nettoie les fichiers temporaires Python
 test: ## Lance les tests unitaires
 	pytest
 
-# ... (tes cibles précédentes)
-
-test: ## Lance les tests avec pytest
-	pytest
 
 tox: ## Lance les tests dans des environnements isolés avec tox
 	tox

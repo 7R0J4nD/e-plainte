@@ -33,20 +33,6 @@ def create_user(new_user: UserCreate, db: Session = Depends(get_db)):
         ) from e
 
 
-@router.get("/", response_model=list[UserOut], status_code=status.HTTP_200_OK)
-def read_users(db: Session = Depends(get_db), is_active: bool = None):
-    """Retrieve all users."""
-    return UserController().get_all_users(db, is_active)
-
-
-@router.get("/{user_id}", response_model=UserOut, status_code=status.HTTP_200_OK)
-def read_user(db: Session = Depends(get_db), user_id: str = None):
-    user = UserController().get_user_by_identifier(db, user_id=user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
-
-
 @router.put("/complete-profile/{user_id}", response_model=UserOut)
 def complete_profile(
         user_id: str,

@@ -22,9 +22,12 @@ class StaffStatus(enum.Enum):
 class Role(Base):
     __tablename__ = "roles"
 
-    code = Column(String, primary_key=True, index=True) # e.g., 'ADMIN', 'AGENT'
+    code = Column(String, primary_key=True, index=True)
     label = Column(String, nullable=False)
     description = Column(String, nullable=True)
+
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     users = relationship("User", back_populates="role")
 
