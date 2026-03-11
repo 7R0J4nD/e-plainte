@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from sqlalchemy.orm import Session
 
-from .exceptions import UserAlreadyExistsException
 from core.database import get_db
-from .controllers import UserController
-from .schemas import UserOut, UserCreate, UserUpdateProfile
+from src.functions.exceptions import UserAlreadyExistsException
+from src.users.controllers import UserController
+from src.users.schemas import UserOut, UserCreate, UserUpdateProfile
 
 router = APIRouter()
 

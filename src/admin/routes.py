@@ -3,8 +3,8 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 
-from src.users.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException
 from core.database import get_db
+from src.functions.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate
 from src.users.controllers import UserController, RoleController
 
@@ -12,11 +12,9 @@ from src.users.controllers import UserController, RoleController
 
 router = APIRouter()
 
-try:
-    user_ctrl = UserController()
-    role_ctrl = RoleController()
-except Exception as ie:
-    pass
+user_ctrl = UserController()
+role_ctrl = RoleController()
+
 
 
 
@@ -27,16 +25,11 @@ except Exception as ie:
 def read_users(
         db: Session = Depends(get_db),
         is_active: bool = None,
-        user_id: Optional[str] = Query(None, description="Retrieve user by user_id ")
 ):
     """Retrieve all users."""
     try:
-        if user_id:
-            user = user_ctrl.get_user_by_identifier(db, user_id=user_id)
-            return [user]
-        else:
-            users = user_ctrl.get_all_users(db, is_active)
-            return users
+        users = user_ctrl.get_all_users(db, is_active)
+        return users
 
     except Exception as e:
         raise HTTPException(
@@ -51,8 +44,14 @@ def read_user(db: Session = Depends(get_db), user_id: str = None):
     try:
         user = user_ctrl.get_user_by_identifier(db, user_id=user_id)
         if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise UserNotFoundException
         return user
+
+    except UserNotFoundException as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
 
     except Exception as e:
         raise HTTPException(

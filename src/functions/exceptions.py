@@ -11,9 +11,7 @@ class UserAlreadyExistsException(UserException):
 
 class UserNotFoundException(UserException):
     def __init__(self):
-        detail_message = {
-            "message": "Not found !",
-        }
+        detail_message = "User not found !"
         super().__init__(detail_message)
 
 

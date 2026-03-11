@@ -13,11 +13,6 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 
-class StaffStatus(enum.Enum):
-    active = "Active"
-    inactive = "Inactive"
-    on_leave = "On leave"
-
 
 class Role(Base):
     __tablename__ = "roles"
@@ -66,6 +61,13 @@ class User(Base):
     def hash_password(password: str) -> str:
         """Hash un mot de passe avant de le stocker."""
         return pwd_context.hash(password)
+
+
+
+class StaffStatus(enum.Enum):
+    active = "Active"
+    inactive = "Inactive"
+    on_leave = "On leave"
 
 
 class Staff(User):
