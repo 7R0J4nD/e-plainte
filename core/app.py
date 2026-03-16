@@ -2,14 +2,15 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
+from src.admin.seeders import seed_roles
+from src.routes import router as main_route
 from core.config import settings
-from core.database import engine, Base
+from core.database import engine, Base, SessionLocal
 from core.extensions import configure_cors
 
-# Import obligatoire de tous les modèles pour que Base.metadata les voit
 
 
-# ... importez les autres modules ici
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -33,6 +34,16 @@ async def lifespan(app: FastAPI):
         """
         Base.metadata.create_all(bind=engine)
         logger.info("✅ Base de données PostgreSQL initialisée avec succès")
+
+        # 2. Exécution du Seeding
+        db = SessionLocal()
+
+        try:
+            seed_roles(db)
+            # Vous pourriez ajouter ici : seed_geography(db), seed_categories(db), etc.
+        finally:
+            db.close()
+
     except Exception as e:
         logger.error(f"❌ Erreur lors de l'initialisation de la BD : {e}")
         raise e
@@ -70,10 +81,6 @@ def create_app() -> FastAPI:
         }
 
     # Inclusion des routes par modules
-    #from src.geography.routes import router as geo_router
-    # from src.complaints.routes import router as complaints_router
-
-    #app.include_router(geo_router, prefix="/api/v1/geography", tags=["Geography"])
-    # app.include_router(complaints_router, prefix="/api/v1/complaints", tags=["Complaints"])
+    app.include_router(main_route)
 
     return app

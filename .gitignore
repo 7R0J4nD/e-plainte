@@ -1,0 +1,31 @@
+
+migrations/
+alembic/
+alembic.ini
+# PyCharm / JetBrains
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+
+# FastAPI / Configuration
+.env
+.env.*
+
+# Logs & DB
+*.log
+*.sqlite3
+
+# Distribution
+dist/
+build/
+*.egg-info/
