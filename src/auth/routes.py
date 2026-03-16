@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 
 from sqlalchemy.orm import Session
 
@@ -7,73 +7,37 @@ from src.functions.exceptions import UserAlreadyExistsException
 from src.auth.schemas import RegisterIn, LoginIn, TokenResponse, RefreshIn
 from src.auth.schemas import OTPVerify, OTPRequest
 from src.users.controllers import UserController
-from src.users.schemas import UserOut
+from src.users.models import User
 from src.auth.controllers import AuthController, OTPController
 
 
 router = APIRouter()
-user_ctrl = UserController()
-auth_ctrl = AuthController()
-otp_ctrl = OTPController()
+
+UserCtrl = UserController()
+AuthCtrl = AuthController()
+OtpCtrl = OTPController()
 
 
 
 
 
 @router.post("/register/otp/send")
-def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
+async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
     """Génère et envoie un OTP par email."""
 
     try:
-
-        otp_ctrl.send_otp(db, payload.email)
-        return {"message": "OTP sent successfully"}
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to send code OTP !",
-        ) from e
-
-
-@router.post("/register/otp/verify", response_model=UserOut, tags=["Auth"])
-def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends(get_db)):
-    """Vérifie l'OTP et crée l'entrée utilisateur vide si valide."""
-
-    is_valid = otp_ctrl.verify_otp(db, payload.email, payload.code)
-
-    if not is_valid:
-        raise HTTPException(status_code=400, detail="Invalid or expired OTP")
-
-    user = user_ctrl.create_user(db, payload)
-
-    return user
-
-
-
-"""@router.post("/register", response_model=TokenResponse)
-def register(user_data: RegisterIn, db: Session = Depends(get_db)):
-    #Create a new user.
-
-    try:
-        user = user_ctrl.create_user(db, user_data)
-        return auth_ctrl.create_pair_and_store(db, user)
+        OtpCtrl.can_register(db, payload.email)
+        return dict(message="OTP sent successfully")
 
     except UserAlreadyExistsException as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from e
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
 
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to create user !",
-        ) from e"""
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to send code OTP !") from e
 
 
-@router.post("/otp/resend", tags=["Auth"])
-def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
+@router.post("/register/otp/resend", tags=["Auth"])
+async def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
     """Renvoyer un nouveau code OTP si le délai est respecté."""
 
     # 1. Vérifier si l'utilisateur peut renvoyer (Rate Limit)
@@ -85,8 +49,37 @@ def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
 
     # 2. Générer le nouveau code
     new_code = OTPController.generate_otp(db, payload.email)
+    OtpCtrl.send_otp(payload.email, new_code)
 
     # DEBUG: Simuler l'envoi d'email
     print(f"DEBUG: NEW OTP for {payload.email} is {new_code}")
 
     return {"message": "A new OTP code has been sent to your email."}
+
+
+@router.post("/register/otp/verify", response_model=TokenResponse, tags=["Auth"])
+async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends(get_db)):
+    """Vérifie l'OTP et crée l'entrée utilisateur vide si valide."""
+
+    is_valid = OtpCtrl.verify_otp(db, payload.email, payload.code)
+
+    if not is_valid:
+        raise HTTPException(status_code=400, detail="Invalid or expired OTP")
+
+    user = UserCtrl.create_user(db, payload)
+
+    return AuthCtrl.create_pair_and_store(db, user)
+
+
+
+
+
+@router.post("/login", tags=["Auth"], response_model=TokenResponse)
+async def login(data: LoginIn, db: Session = Depends(get_db)):
+    user = AuthCtrl.authenticate_user(db, data.email, data.password)
+    return AuthCtrl.create_pair_and_store(db, user)
+
+
+@router.get("/me", response_model=dict, tags=["Auth"])
+async def me(current_user: User = Depends(AuthCtrl.get_current_user)):
+    return {"id": current_user.id, "first_name": current_user.first_name, "email": current_user.email}

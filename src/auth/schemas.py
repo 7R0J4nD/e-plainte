@@ -15,7 +15,7 @@ class RegisterIn(BaseModel):
     email: EmailStr
 
 class LoginIn(BaseModel):
-    username_or_email: str
+    email: EmailStr
     password: str
 
 class TokenResponse(BaseModel):

@@ -1,6 +1,5 @@
 import random
 import hashlib
-import string
 import uuid
 from datetime import datetime, timedelta
 from typing import Tuple
@@ -9,9 +8,8 @@ from pydantic import EmailStr
 from passlib.context import CryptContext
 
 from jose import jwt, JWTError
-from fastapi import HTTPException, status, Depends, BackgroundTasks
+from fastapi import HTTPException, status, Depends
 from fastapi.security import OAuth2PasswordBearer
-from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
 
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
@@ -19,8 +17,10 @@ from sqlalchemy import desc
 from core.config import settings
 from core.database import get_db
 from core.extensions import send_email
+from src.functions.exceptions import UserAlreadyExistsException
 from src.users.models import User
-from src.auth.models import OTPCode
+from src.auth.models import OTPCode, RefreshToken
+from src.users.controllers import UserController
 
 
 
@@ -68,24 +68,11 @@ class OTPController:
 
         return plain_code  # On retourne le code clair pour l'envoyer par mail
 
-    def send_otp(self, db: Session, email: EmailStr):
-        """ Verifier si l'email n'existe pas dans la base et envoyer un code"""
-        # 1. Rechercher l'utilisateur
-        db_user = db.query(User).filter(User.email == email).first()
+    @staticmethod
+    def send_otp(email: EmailStr, otp: str):
 
-        # 2. Cas : Utilisateur déjà actif (Bloquer l'inscription)
-        if db_user and db_user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cet email est déjà associé à un compte actif."
-            )
-
-        # 3. Cas : Nouvel utilisateur OU Utilisateur inactif (Envoi de l'OTP)
-        # Note : Si db_user est None, c'est une nouvelle inscription.
-        # S'il existe mais is_active=False, on renvoie simplement l'OTP.
-
-        otp = self.generate_otp(db, email)
         # Votre fonction d'envoi d'email
+
         send_email(
             to=email,
             subject="Validation de votre compte",
@@ -141,6 +128,25 @@ class OTPController:
         # On génère un nouveau code
         return OTPController.generate_otp(db, email)
 
+    def can_register(self, db: Session, email: EmailStr):
+
+        """ Verifier si l'email n'existe pas dans la base et envoyer un code"""
+        # 1. Rechercher l'utilisateur
+        db_user = db.query(User).filter(User.email == email).first()
+
+        # 2. Cas : Utilisateur déjà actif (Bloquer l'inscription)
+        if db_user and db_user.is_active:
+            raise UserAlreadyExistsException
+
+        # 3. Cas : Nouvel utilisateur OU Utilisateur inactif (Envoi de l'OTP)
+        # Note : Si db_user est None, c'est une nouvelle inscription.
+        # S'il existe mais is_active=False, on renvoie simplement l'OTP.
+        else:
+
+            otp = self.generate_otp(db, email)
+            self.send_otp(email, otp)
+
+
 
 
 
@@ -157,47 +163,6 @@ class AuthController:
         except JWTError:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
-    # à laisser pour le moment
-    @staticmethod
-    async def send_otp_email(email: EmailStr, otp : str, background_tasks: BackgroundTasks):
-
-        # Configuration SMTP (ex: Gmail)
-        conf = ConnectionConfig(
-            MAIL_USERNAME="votre_email@gmail.com",
-            MAIL_PASSWORD="votre_mot_de_passe_app",
-            MAIL_PORT=587,
-            MAIL_SERVER="smtp.gmail.com",
-            MAIL_STARTTLS=True,
-            MAIL_SSL_TLS=False,
-            USE_CREDENTIALS=True
-        )
-
-        message = MessageSchema(
-            subject="Votre code de validation",
-            recipients=[email],
-            body=f"Votre code OTP est : {otp}. Il expire dans 5 minutes.",
-            subtype="plain"
-        )
-        fm = FastMail(conf)
-        background_tasks.add_task(fm.send_message, message)  # Tâche asynchrone
-        return otp
-
-    def get_current_user(self, token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
-        payload = self._decode_token(token)
-        if payload.get("type") != "access":
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not an access token")
-        user_id = int(payload.get("sub"))
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        return user
-
-    def authenticate_user(db: Session, username_or_email: str, password: str) -> User:
-        user = db.query(User).filter((User.email == username_or_email) | (User.username == username_or_email)).first()
-        if not user or not user.verify_password(password):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect credentials")
-        return user
-
     @staticmethod
     def create_access_token(subject: int, expires_delta: timedelta | None = None) -> Tuple[str, dict]:
         expire = _now() + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
@@ -213,6 +178,25 @@ class AuthController:
         payload = {"sub": str(subject), "exp": expire, "jti": jti, "type": "refresh"}
         encoded_jwt = jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
         return encoded_jwt, {"jti": jti, "exp": expire}
+
+    def get_current_user(self, token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
+        payload = self._decode_token(token)
+        if payload.get("type") != "access":
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not an access token")
+        user_id = int(payload.get("sub"))
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        return user
+
+    @staticmethod
+    def authenticate_user(db: Session, email: EmailStr, password: str) -> User:
+        user = UserController().get_user_by_identifier(db=db, email=email)
+        if not user or not user.verify_password(password):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect credentials")
+        return user
+
+
 
     def create_pair_and_store(self, db: Session, user: User):
         access_token, _ = self.create_access_token(subject=user.id)
