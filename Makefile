@@ -4,7 +4,11 @@ PIP = pip
 UVICORN = uvicorn
 APP_MODULE = server:app
 
-.PHONY: help install dev start clean test db-up
+# Variable pour le message de migration (usage: make migrate msg="ajout colonne age")
+msg ?= "migration sans description"
+
+
+.PHONY: help install dev start clean test db-up migrate upgrade downgrade history status
 
 help: ## Affiche l'aide
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -13,7 +17,7 @@ install: ## Installe les dépendances
 	$(PIP) install .
 
 dev: ## Lance le serveur en mode développement (Reload)
-	$(UVICORN) $(APP_MODULE) --reload --host 0.0.0.0 --port 8000
+	$(UVICORN) $(APP_MODULE) --reload --host 0.0.0.0 --port 8585
 
 start: ## Lance le serveur en mode production
 	$(UVICORN) $(APP_MODULE) --host 0.0.0.0 --port 8000 --workers 4
@@ -40,3 +44,20 @@ lint: ## Vérifie le formatage du code
 format: ## Formate automatiquement le code
 	black src core
 	isort src core
+
+# 1. Générer la migration automatiquement
+migrate:
+	alembic revision --autogenerate -m "$(msg)"
+
+# 2. Appliquer les migrations vers la version la plus récente
+upgrade:
+	alembic upgrade head
+
+# 3. Annuler la toute dernière migration
+downgrade:
+	alembic downgrade -1
+
+# 4. Voir l'état actuel et l'historique
+status:
+	alembic current
+	alembic history --verbose

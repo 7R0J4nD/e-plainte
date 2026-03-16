@@ -1,22 +1,21 @@
-from typing import Optional
-
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 
-from src.users.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException
 from core.database import get_db
+from src.functions.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException
+from src.users.models import User
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate
 from src.users.controllers import UserController, RoleController
+from src.auth.controllers import AuthController
 
 
 
 router = APIRouter()
 
-try:
-    user_ctrl = UserController()
-    role_ctrl = RoleController()
-except Exception as ie:
-    pass
+UserCtrl = UserController()
+RoleCtrl = RoleController()
+AuthCtrl = AuthController()
+
 
 
 
@@ -24,19 +23,15 @@ except Exception as ie:
                 ADMIN ROUTES WHO CAN MANAGE USERS
 """
 @router.get("/users", response_model=list[UserOut], status_code=status.HTTP_200_OK)
-def read_users(
+async def read_users(
         db: Session = Depends(get_db),
         is_active: bool = None,
-        user_id: Optional[str] = Query(None, description="Retrieve user by user_id ")
+        current_user: User = Depends(AuthCtrl.get_current_user)
 ):
     """Retrieve all users."""
     try:
-        if user_id:
-            user = user_ctrl.get_user_by_identifier(db, user_id=user_id)
-            return [user]
-        else:
-            users = user_ctrl.get_all_users(db, is_active)
-            return users
+        users = UserCtrl.get_all_users(db, is_active)
+        return users
 
     except Exception as e:
         raise HTTPException(
@@ -46,13 +41,23 @@ def read_users(
 
 
 @router.get("/users/{user_id}", response_model=UserOut, status_code=status.HTTP_200_OK)
-def read_user(db: Session = Depends(get_db), user_id: str = None):
+async def read_user(
+        db: Session = Depends(get_db),
+        user_id: str = None,
+        current_user: User = Depends(AuthCtrl.get_current_user)
+):
 
     try:
-        user = user_ctrl.get_user_by_identifier(db, user_id=user_id)
+        user = UserCtrl.get_user_by_identifier(db, user_id=user_id)
         if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise UserNotFoundException
         return user
+
+    except UserNotFoundException as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e),
+        ) from e
 
     except Exception as e:
         raise HTTPException(
@@ -63,7 +68,7 @@ def read_user(db: Session = Depends(get_db), user_id: str = None):
 
 # todo: add dependencies user role can change a simple user's role
 @router.patch("/users/{user_id}/role", response_model=UserOut)
-def update_user_role(
+async def update_user_role(
         user_id: str,
         new_role_code: str,
         db: Session = Depends(get_db)
@@ -72,7 +77,7 @@ def update_user_role(
     Permet à un admin de modifier le rôle d’un utilisateur.
     """
     try:
-        user = role_ctrl.update_users_role(db, new_role_code, user_id)
+        user = RoleCtrl.update_users_role(db, new_role_code, user_id)
         return user
 
     except UserNotFoundException as e:
@@ -88,10 +93,10 @@ def update_user_role(
 # --- ROLE ENDPOINTS ---
 
 @router.post("/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED)
-def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
+async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
     """Create a new role."""
     try:
-        role = role_ctrl.create_role(db, new_role)
+        role = RoleCtrl.create_role(db, new_role)
         return role
 
     except RoleAlreadyExistsException as e:
@@ -102,11 +107,11 @@ def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/roles", response_model=list[RoleOut], status_code=status.HTTP_200_OK)
-def read_roles(db: Session = Depends(get_db)):
+async def read_roles(db: Session = Depends(get_db)):
     """Retrieve all roles."""
 
     try:
-        roles = role_ctrl.get_roles(db)
+        roles = RoleCtrl.get_roles(db)
         return roles
 
     except Exception as e:
@@ -114,10 +119,10 @@ def read_roles(db: Session = Depends(get_db)):
 
 
 @router.patch("/roles/{code}", response_model=RoleOut, status_code=status.HTTP_200_OK)
-def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_db)):
+async def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_db)):
     """Update role."""
     try:
-        updated = role_ctrl.update_role(db, code, role_in)
+        updated = RoleCtrl.update_role(db, code, role_in)
         return updated
 
     except RoleNotFoundException as e:
@@ -128,10 +133,10 @@ def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_db)):
 
 
 @router.delete("/roles/{code}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_role(code: str, db: Session = Depends(get_db)):
+async def delete_role(code: str, db: Session = Depends(get_db)):
     """Update role."""
     try:
-        if not role_ctrl.delete_role(db, code):
+        if not RoleCtrl.delete_role(db, code):
             raise HTTPException(status_code=404, detail="Role not found")
         return None
 

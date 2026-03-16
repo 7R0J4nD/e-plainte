@@ -58,6 +58,14 @@ class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class OTPRequest(BaseModel):
+    email: EmailStr
+
+class OTPVerify(BaseModel):
+    email: EmailStr
+    code: str
+
+
 class StaffOut(UserOut):
     hiring_date: datetime
     status: str

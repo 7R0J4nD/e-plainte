@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.110.0",
     "uvicorn[standard]>=0.27.0",
     "passlib>=1.7.4",
+    "python-jose[cryptography]>=3.5.0",
     "sqlalchemy>=2.0.0",
     "psycopg2-binary>=2.9.0", # Driver PostgreSQL
     "pydantic>=2.6.0",
@@ -17,7 +18,9 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "dnspython>=2.8.0",
     "email-validator>=2.3.0",
-    "alembic>=1.18.4"
+    "fastapi_mail>=1.6.2",
+    "resend>=2.23.0",
+    "alembic>=1.18.4",
 ]
 requires-python = ">=3.10"
 

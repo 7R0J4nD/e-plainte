@@ -3,12 +3,11 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from pydantic import EmailStr
-from fastapi import HTTPException
 
-from .exceptions import UserAlreadyExistsException, RoleAlreadyExistsException, RoleNotFoundException, \
+from src.functions.exceptions import UserAlreadyExistsException, RoleAlreadyExistsException, RoleNotFoundException, \
     UserNotFoundException
-from .models import User, Role
-from .schemas import UserCreate, UserUpdateProfile, RoleCreate, RoleUpdate
+from src.users.models import User, Role
+from src.users.schemas import UserCreate, UserUpdateProfile, RoleCreate, RoleUpdate
 
 
 
@@ -83,11 +82,7 @@ class RoleController:
 class UserController:
 
     def __init__(self):
-        """Initialize controller with services.
-
-        Args:
-
-        """
+        """Initialize controller with services."""
         return
 
 
@@ -122,8 +117,10 @@ class UserController:
 
         db_user = User(
             email=new_user.email,
-            role_code="BASE",
-            is_active=False,
+            role_code="USER",
+            is_active=True,
+            is_profile_completed=False
+
         )
         db.add(db_user)
         db.commit()

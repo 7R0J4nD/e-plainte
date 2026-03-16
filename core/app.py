@@ -1,3 +1,5 @@
+from datetime import datetime, time, date
+
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -75,6 +77,8 @@ def create_app() -> FastAPI:
         """Point d'entrée racine pour vérifier l'état de l'API."""
         return {
             "message": f"Welcome to {settings.PROJECT_NAME}",
+            "timestamp": datetime.now().time().isoformat(),
+            "date": date.today().isoformat(),
             "version": settings.VERSION,
             "status": "online",
             "documentation": "/docs" if settings.DEBUG else "Disabled in production"
