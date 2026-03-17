@@ -1,5 +1,5 @@
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class OTPRequest(BaseModel):
@@ -25,3 +25,13 @@ class TokenResponse(BaseModel):
 
 class RefreshIn(BaseModel):
     refresh_token: str
+
+
+# Forgot schemas
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordConfirm(BaseModel):
+    email: EmailStr
+    otp_code: str
+    new_password: str = Field(..., min_length=8)

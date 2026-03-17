@@ -10,5 +10,5 @@ router = APIRouter()
 
 # Inclut les sous-routers
 router.include_router(auth_router, prefix="/auth", tags=["Auth"])
-router.include_router(admin_router, prefix="/admin", tags=["Admin"])
+router.include_router(admin_router, prefix="/admin")
 router.include_router(users_router, prefix="/users", tags=["Users"])

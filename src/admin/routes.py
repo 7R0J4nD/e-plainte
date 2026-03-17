@@ -22,7 +22,7 @@ AuthCtrl = AuthController()
 """
                 ADMIN ROUTES WHO CAN MANAGE USERS
 """
-@router.get("/users", response_model=list[UserOut], status_code=status.HTTP_200_OK)
+@router.get("/users", response_model=list[UserOut], status_code=status.HTTP_200_OK, tags=["Admin Users"])
 async def read_users(
         db: Session = Depends(get_db),
         is_active: bool = None,
@@ -40,7 +40,7 @@ async def read_users(
         ) from e
 
 
-@router.get("/users/{user_id}", response_model=UserOut, status_code=status.HTTP_200_OK)
+@router.get("/users/{user_id}", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Users"])
 async def read_user(
         db: Session = Depends(get_db),
         user_id: str = None,
@@ -67,7 +67,7 @@ async def read_user(
 
 
 # todo: add dependencies user role can change a simple user's role
-@router.patch("/users/{user_id}/role", response_model=UserOut)
+@router.patch("/users/{user_id}/role", response_model=UserOut, tags=["Admin Users"])
 async def update_user_role(
         user_id: str,
         new_role_code: str,
@@ -92,7 +92,7 @@ async def update_user_role(
 """
 # --- ROLE ENDPOINTS ---
 
-@router.post("/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED)
+@router.post("/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED, tags=["Admin Roles"])
 async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
     """Create a new role."""
     try:
@@ -106,7 +106,7 @@ async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e
 
 
-@router.get("/roles", response_model=list[RoleOut], status_code=status.HTTP_200_OK)
+@router.get("/roles", response_model=list[RoleOut], status_code=status.HTTP_200_OK, tags=["Admin Roles"])
 async def read_roles(db: Session = Depends(get_db)):
     """Retrieve all roles."""
 
@@ -118,7 +118,7 @@ async def read_roles(db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e
 
 
-@router.patch("/roles/{code}", response_model=RoleOut, status_code=status.HTTP_200_OK)
+@router.patch("/roles/{code}", response_model=RoleOut, status_code=status.HTTP_200_OK, tags=["Admin Roles"])
 async def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_db)):
     """Update role."""
     try:
@@ -132,7 +132,7 @@ async def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e
 
 
-@router.delete("/roles/{code}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/roles/{code}", status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Roles"])
 async def delete_role(code: str, db: Session = Depends(get_db)):
     """Update role."""
     try:
