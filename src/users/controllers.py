@@ -172,3 +172,15 @@ class UserController:
         db.delete(db_user)
         db.commit()
         return True
+
+    @staticmethod
+    def reset_password(db: Session, email: str, new_password: str):
+        user = db.query(User).filter(User.email == email).first()
+        if not user:
+            return False
+
+        new_hashed_password = User.hash_password(new_password)
+        user.hashed_password = new_hashed_password
+        user.updated_at = datetime.utcnow()
+        db.commit()
+        return True

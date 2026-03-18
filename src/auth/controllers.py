@@ -183,7 +183,7 @@ class AuthController:
         payload = self._decode_token(token)
         if payload.get("type") != "access":
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not an access token")
-        user_id = int(payload.get("sub"))
+        user_id = payload.get("sub")
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -215,3 +215,47 @@ class AuthController:
         db.commit()
         db.refresh(db_token)
         return db_token
+
+    def verify_refresh_token_in_db(self, db: Session, token: str):
+        payload = self._decode_token(token)
+
+        # 1. Vérification du type de token
+        if payload.get("type") != "refresh":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token type mismatch"
+            )
+
+        jti = payload.get("jti")
+        token_hash = _hash_token(token)
+
+        # 2. Recherche en base de données
+        db_token = db.query(RefreshToken).filter(RefreshToken.jti == jti).first()
+
+        # 3. Vérification de l'existence et de l'intégrité
+        if not db_token or db_token.token_hash != token_hash:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token not found or invalid"
+            )
+
+        # 4. VÉRIFICATION BLACKLIST (Revoked)
+        if db_token.revoked:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been blacklisted"
+            )
+
+        # 5. Vérification de l'expiration
+        if db_token.expires_at < _now():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token expired"
+            )
+
+        return db_token
+
+    @staticmethod
+    def revoke_refresh_token(db: Session, db_token):
+        db_token.revoked = True
+        db.commit()
