@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from core.database import get_db
-from src.functions.exceptions import UserAlreadyExistsException
-from src.auth.schemas import RegisterIn, LoginIn, TokenResponse, RefreshIn, ForgotPasswordRequest, ResetPasswordConfirm
+from utilities.exceptions import UserAlreadyExistsException
+from src.auth.schemas import LoginIn, TokenResponse, RefreshIn, ForgotPasswordRequest, ResetPasswordConfirm
 from src.auth.schemas import OTPVerify, OTPRequest
 from src.users.controllers import UserController
 from src.users.models import User

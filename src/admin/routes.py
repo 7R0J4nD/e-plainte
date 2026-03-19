@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Session
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
-from src.functions.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException
+from utilities.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException
 from src.users.models import User
-from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate
+from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff
 from src.users.controllers import UserController, RoleController
 from src.auth.controllers import AuthController
 
@@ -85,6 +85,24 @@ async def update_user_role(
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update user's role !") from e
+
+
+@router.post("/users/{user_id}/promote", response_model=UserOut, tags=["Admin Staff"])
+def promote_user(user_id: str, data: PromoteToStaff, db: Session = Depends(get_db)):
+    """API pour transformer un utilisateur en employé."""
+    updated_user = UserController.promote_to_staff(db, user_id, data)
+    if not updated_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return updated_user
+
+@router.post("/users/{user_id}/demote", response_model=UserOut, tags=["Admin Staff"])
+def demote_user(user_id: str, db: Session = Depends(get_db)):
+    """API pour retirer un employé de ses fonctions (devient simple utilisateur)."""
+    updated_user = UserController.demote_from_staff(db, user_id)
+    if not updated_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return updated_user
+
 
 
 """

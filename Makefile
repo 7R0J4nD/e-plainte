@@ -8,7 +8,7 @@ APP_MODULE = server:app
 msg ?= "migration sans description"
 
 
-.PHONY: help install dev start clean test db-up migrate upgrade downgrade history status
+.PHONY: help install dev start clean test db-up migrate upgrade downgrade history status tree-project docker-re-build
 
 help: ## Affiche l'aide
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -61,3 +61,9 @@ downgrade:
 status:
 	alembic current
 	alembic history --verbose
+
+tree-project:
+	tree -I "migrations|alembic.ini|temp_code|__pycache__"
+
+docker-re-build:
+	docker compose up -d --build

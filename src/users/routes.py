@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from core.database import get_db
-from src.functions.exceptions import UserAlreadyExistsException
+from utilities.exceptions import UserAlreadyExistsException
 from src.users.controllers import UserController
 from src.users.schemas import UserOut, UserCreate, UserUpdateProfile
 

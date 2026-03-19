@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from src.admin.seeders import seed_roles
-from src.routes import router as main_route
+from src import router as main_route
 from core.config import settings
 from core.database import engine, Base, SessionLocal
 from core.extensions import configure_cors

@@ -4,10 +4,10 @@ from sqlalchemy.orm import Session
 
 from pydantic import EmailStr
 
-from src.functions.exceptions import UserAlreadyExistsException, RoleAlreadyExistsException, RoleNotFoundException, \
+from utilities.exceptions import UserAlreadyExistsException, RoleAlreadyExistsException, RoleNotFoundException, \
     UserNotFoundException
-from src.users.models import User, Role
-from src.users.schemas import UserCreate, UserUpdateProfile, RoleCreate, RoleUpdate
+from src.users.models import User, Role, Staff
+from src.users.schemas import UserCreate, UserUpdateProfile, RoleCreate, RoleUpdate, PromoteToStaff
 
 
 
@@ -184,3 +184,44 @@ class UserController:
         user.updated_at = datetime.utcnow()
         db.commit()
         return True
+
+    @staticmethod
+    def promote_to_staff(db: Session, user_id: str, data: PromoteToStaff):
+        """Transforme un utilisateur existant en personnel."""
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            return None
+
+        # Si le profil staff n'existe pas, on le crée
+        if not user.staff_profile:
+            new_staff = Staff(
+                user_id=user.id,
+                status=data.status,
+                hiring_date=data.hiring_date or datetime.utcnow()
+            )
+            db.add(new_staff)
+            # Optionnel : On change son rôle en 'AGENT' ou 'STAFF'
+            user.role_code = "AGENT"
+        else:
+            # S'il existait déjà (ex: ancien employé), on le réactive
+            user.staff_profile.status = "ACTIVE"
+            user.staff_profile.hiring_date = data.hiring_date or datetime.utcnow()
+
+        db.commit()
+        db.refresh(user)
+        return user
+
+    @staticmethod
+    def demote_from_staff(db: Session, user_id: str):
+        """Retire le statut de personnel (devient simple utilisateur)."""
+        user = db.query(User).filter(User.id == user_id).first()
+        if user and user.staff_profile:
+            # Option A : On supprime le profil (Hard demote)
+            db.delete(user.staff_profile)
+            # Option B : On le met juste en 'INACTIVE' (Soft demote)
+            # user.staff_profile.status = "INACTIVE"
+
+            user.role_code = "USER"  # On remet le rôle de base
+            db.commit()
+            db.refresh(user)
+        return user

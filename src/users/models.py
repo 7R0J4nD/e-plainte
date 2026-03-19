@@ -1,6 +1,6 @@
 import uuid
 import enum
-from sqlalchemy import Column, String, ForeignKey, DateTime, Boolean, Enum, func
+from sqlalchemy import Column, String, ForeignKey, DateTime, Boolean, Enum, func, Integer
 from sqlalchemy.orm import relationship
 from core.database import Base
 import datetime
@@ -46,12 +46,14 @@ class User(Base):
     role_code = Column(String, ForeignKey("roles.code"))
     role = relationship("Role", back_populates="users")
 
-    # Polymorphism setup
+    staff_profile = relationship("Staff", back_populates="user", uselist=False, cascade="all, delete-orphan")
+
+    """# Polymorphism setup
     user_type = Column(String(50))
     __mapper_args__ = {
         "polymorphic_identity": "user",
         "polymorphic_on": user_type,
-    }
+    }"""
 
     def verify_password(self, plain_password: str) -> bool:
         """Vérifie si le mot de passe correspond au hash stocké."""
@@ -70,13 +72,16 @@ class StaffStatus(enum.Enum):
     on_leave = "On leave"
 
 
-class Staff(User):
+
+class Staff(Base):
     __tablename__ = "staff"
 
-    id = Column(String, ForeignKey("users.id"), primary_key=True)
+    id = Column(Integer, primary_key=True, index=True)
+    # On lie via l'ID de l'utilisateur
+    user_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)
+
     hiring_date = Column(DateTime, default=datetime.datetime.utcnow)
+    leaving_date = Column(DateTime, default=datetime.datetime.utcnow)
     status = Column(Enum(StaffStatus), default=StaffStatus.active, nullable=False) # e.g., 'ACTIVE', 'ON_LEAVE'
 
-    __mapper_args__ = {
-        "polymorphic_identity": "staff",
-    }
+    user = relationship("User", back_populates="staff_profile")
