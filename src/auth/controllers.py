@@ -47,31 +47,46 @@ class OTPController:
 
     @staticmethod
     def generate_otp(db: Session, email: str):
-        # 1. Générer le code clair (6 chiffres)
-        plain_code = f"{random.randint(100000, 999999)}"
+        """
+        Generates a 6-digit OTP code with expiration and hashes it before storage.
 
-        # 2. Hacher le code avant stockage
+        Args:
+            db (Session) : database's Session.
+            email (str) : User's email.
+
+        Returns:
+            str: Plain OTP code.
+        """
+
+        plain_code = f"{random.randint(100000, 999999)}"
         hashed_code = otp_context.hash(plain_code)
         expires_at = _now() + timedelta(minutes=10)
 
-        # 3. Invalider les anciens codes
+        # Invalidate old codes
         db.query(OTPCode).filter(OTPCode.email == email, OTPCode.is_used == False).update({"is_used": True})
 
-        # 4. Sauvegarder le HASH
         db_otp = OTPCode(
             email=email,
-            code=hashed_code,  # <-- On stocke le hash ici
+            code=hashed_code,
             expires_at=expires_at
         )
         db.add(db_otp)
         db.commit()
 
-        return plain_code  # On retourne le code clair pour l'envoyer par mail
+        return plain_code
 
     @staticmethod
     def send_otp(email: EmailStr, otp: str):
+        """
+            Used to send otp code to the user.
 
-        # Votre fonction d'envoi d'email
+            Args:
+                otp (str) : otp code to send to the new user.
+                email (str) : User's email.
+
+            Returns:
+                email: Plain OTP code.
+        """
 
         send_email(
             to=email,
