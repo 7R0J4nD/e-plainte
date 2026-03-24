@@ -25,7 +25,7 @@ from src.users.controllers import UserController
 
 
 
-# On utilise un contexte léger pour les OTP (plus rapide que pour les passwords)
+# On utilise un contexte léger pour les OTP (plus rapide que pour les passwords).
 otp_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
