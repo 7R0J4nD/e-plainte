@@ -96,7 +96,29 @@ class OTPController:
 
     @staticmethod
     def verify_otp(db: Session, email: str, plain_code: str) -> bool:
-        # On récupère le dernier code valide pour cet email
+        """
+        Verifies if an OTP (One-Time Password) code is valid for a given email.
+
+        This function retrieves the most recent, unused, and unexpired OTP code
+        associated with the email, then verifies whether the provided code matches.
+
+        Args:
+            db (Session): The SQLAlchemy database session.
+            email (str): The email address associated with the OTP code.
+            plain_code (str): The plain text OTP code to verify.
+
+        Returns:
+            bool: True if the code is valid and has been marked as used,
+                  False otherwise.
+
+        Notes:
+            - Only the most recently created OTP code for the email is considered
+            - The code is verified using a secure hashing context (otp_context)
+            - If verification succeeds, the code is immediately marked as used
+            - Expired codes (expires_at <= current time) are ignored
+            - Already used codes are ignored
+        """
+        # Retrieve the most recent valid code for this email
         db_otp = db.query(OTPCode).filter(
             OTPCode.email == email,
             OTPCode.is_used == False,
@@ -106,7 +128,7 @@ class OTPController:
         if not db_otp:
             return False
 
-        # Vérification du hash
+        # Verify the hash
         if otp_context.verify(plain_code, db_otp.code):
             db_otp.is_used = True
             db.commit()
@@ -117,7 +139,7 @@ class OTPController:
     @staticmethod
     def can_resend_otp(db: Session, email: str) -> bool:
         """
-            Check if we can send a code (anti-spam: 1 min wait).
+            Check if we can send an OTP code (anti-spam: 1 min wait).
 
             Args:
                 db (Session) : database's Session.
@@ -135,9 +157,9 @@ class OTPController:
             return True
 
         # Calculate the time elapsed since the last code
-        # And wait 60 seconds between each transmission
+        # And wait 120 seconds between each transmission
         delta = _now() - last_otp.created_at
-        return delta.total_seconds() > 60
+        return delta.total_seconds() > 120
 
     @staticmethod
     def resend_otp(db: Session, email: str) -> str:
@@ -164,20 +186,43 @@ class OTPController:
         return OTPController.generate_otp(db, email)
 
     def can_register(self, db: Session, email: EmailStr):
+        """
+        Checks if a user can register with the given email and initiates OTP sending.
 
-        """ Verifier si l'email n'existe pas dans la base et envoyer un code"""
-        # 1. Rechercher l'utilisateur
+        This method verifies whether an email is eligible for registration. If the
+        email is already associated with an active user, registration is blocked.
+        Otherwise, it generates and sends an OTP code to the email address.
+
+        Args:
+            db (Session): The SQLAlchemy database session.
+            email (EmailStr): The email address to verify (validated email string).
+
+        Returns:
+            None: The method does not return a value. It either raises an exception
+                  or triggers OTP generation and sending.
+
+        Raises:
+            UserAlreadyExistsException: If a user with this email already exists
+                                        and is active (is_active=True).
+
+        Notes:
+            - Users with is_active=False are considered incomplete registrations
+            - Inactive users can receive a new OTP without creating a duplicate record
+            - The OTP is both generated (stored in database) and sent via email
+            - This method follows a "fail fast" approach: if the user is active,
+              an exception is raised immediately
+        """
+        # 1. Find the user in database
         db_user = db.query(User).filter(User.email == email).first()
 
-        # 2. Cas : Utilisateur déjà actif (Bloquer l'inscription)
+        # 2. Case: User already active (Block registration)
         if db_user and db_user.is_active:
             raise UserAlreadyExistsException
 
-        # 3. Cas : Nouvel utilisateur OU Utilisateur inactif (Envoi de l'OTP)
-        # Note : Si db_user est None, c'est une nouvelle inscription.
-        # S'il existe mais is_active=False, on renvoie simplement l'OTP.
+        # 3. Case: New user OR Inactive user (Send OTP)
+        # Note: If db_user is None, it's a new registration.
+        # If it exists but is_active=False, we simply resend the OTP.
         else:
-
             otp = self.generate_otp(db, email)
             self.send_otp(email, otp)
 
@@ -189,9 +234,33 @@ class AuthController:
     def __init__(self):
         return
 
-
     @staticmethod
     def _decode_token(token: str) -> dict:
+        """
+        Decodes and validates a JWT token.
+
+        This static method attempts to decode a JWT token using the application's
+        secret key and configured algorithm. If decoding fails due to an invalid
+        token, expired signature, or any other JWT-related error, it raises an
+        HTTP 401 Unauthorized exception.
+
+        Args:
+            token (str): The JWT token string to decode.
+
+        Returns:
+            dict: The decoded token payload as a dictionary containing the token's
+                  claims (e.g., user_id, email, exp, etc.).
+
+        Raises:
+            HTTPException: With status code 401 (Unauthorized) if the token is
+                          invalid, expired, malformed, or cannot be decoded.
+
+        Notes:
+            - This method uses the application's SECRET_KEY and ALGORITHM from settings
+            - It does not perform any additional validation beyond JWT standard decoding
+            - Token expiration is automatically validated if the 'exp' claim is present
+            - This is a static method and does not require class instantiation
+        """
         try:
             payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
             return payload
@@ -235,8 +304,6 @@ class AuthController:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect credentials")
         return user
 
-
-
     def create_pair_and_store(self, db: Session, user: User):
         access_token, _ = self.create_access_token(subject=user.id, token_version=user.token_version)
         refresh_token, refresh_meta = self.create_refresh_token(subject=user.id)
@@ -245,6 +312,27 @@ class AuthController:
 
     @staticmethod
     def store_refresh_token(db: Session, user: User, refresh_token: str, jti: str, expires_at: datetime):
+        """
+        Stores a refresh token in the database with its hash and metadata.
+
+        This method hashes the refresh token for secure storage and creates a new
+        RefreshToken record associated with the specified user.
+
+        Args:
+            db (Session): The SQLAlchemy database session.
+            user (User): The user object associated with this refresh token.
+            refresh_token (str): The plain refresh token to be hashed and stored.
+            jti (str): The JWT ID (unique identifier) for the token.
+            expires_at (datetime): The expiration timestamp for the token.
+
+        Returns:
+            RefreshToken: The created RefreshToken database object.
+
+        Notes:
+            - The token is hashed using _hash_token() before storage
+            - New tokens are created with revoked=False by default
+            - The token is committed to the database immediately
+        """
         token_hash = _hash_token(refresh_token)
         db_token = RefreshToken(
             jti=jti, token_hash=token_hash, user_id=user.id,
@@ -256,53 +344,92 @@ class AuthController:
         return db_token
 
     def verify_refresh_token_in_db(self, db: Session, token: str):
+        """
+        Verifies a refresh token against database records with comprehensive security checks.
+
+        This method performs multiple layers of validation on a refresh token,
+        including JWT decoding, type verification, database existence, integrity
+        checks, revocation status, expiration, and anti-replay protection.
+
+        Args:
+            db (Session): The SQLAlchemy database session.
+            token (str): The refresh token string to verify.
+
+        Returns:
+            RefreshToken: The verified RefreshToken database object.
+
+        Raises:
+            HTTPException: With status code 401 (Unauthorized) for any validation failure:
+                - Invalid token format or signature
+                - Token type is not "refresh"
+                - Token not found in database
+                - Token hash mismatch
+                - Token has been revoked
+                - Token has expired
+                - Token has already been used (anti-replay)
+
+        Validation steps:
+            1. Decode JWT token and extract payload
+            2. Verify token type is "refresh"
+            3. Retrieve token from database by JTI
+            4. Verify token exists and hash matches
+            5. Check if token has been revoked
+            6. Verify token has not expired
+            7. Anti-replay: ensure token hasn't been used before
+
+        Notes:
+            - Implements anti-replay protection by checking used_at timestamp
+            - All validation failures return a generic 401 error for security
+            - The method uses _hash_token() for secure hash comparison
+            - Database commit is performed to update any tracking fields if needed
+        """
         try:
             payload = self._decode_token(token)
         except JWTError:
             raise HTTPException(
-                status_code=401,
-                detail="Invalid token"
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token !"
             )
 
-        # 1. Vérification du type de token
+        # 1. Verify token type
         if payload.get("type") != "refresh":
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token type mismatch"
+                detail="Token type mismatch !"
             )
 
         jti = payload.get("jti")
         token_hash = _hash_token(token)
 
-        # 2. Recherche en base de données
+        # 2. Search in database
         db_token = db.query(RefreshToken).filter(RefreshToken.jti == jti).first()
 
-        # 3. Vérification existence + intégrité
+        # 3. Verify existence + integrity
         if not db_token or db_token.token_hash != token_hash:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Refresh token not found or invalid"
+                detail="Refresh token not found or invalid !"
             )
 
-        # 4. Vérification blacklist
+        # 4. Verify blacklist status
         if db_token.revoked:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token has been blacklisted"
+                detail="Token has been blacklisted !"
             )
 
-        # 5. Vérification expiration
+        # 5. Verify expiration
         if db_token.expires_at < _now():
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Refresh token expired"
+                detail="Refresh token expired !"
             )
 
-        # 🔥 6. ANTI-REPLAY (ICI)
+        # 6. Anti-replay protection
         if db_token.used_at is not None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token already used"
+                detail="Token already used !"
             )
 
         #db_token.used_at = _now()

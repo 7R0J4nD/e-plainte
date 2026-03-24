@@ -1,6 +1,6 @@
 [project]
 name = "E-plainte"
-version = "0.1.0"
+version = "0.1.6"
 description = "API modulaire pour la gestion des plaintes"
 authors = [
     {name = "User", email = "user@example.com"}

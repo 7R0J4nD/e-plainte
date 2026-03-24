@@ -9,6 +9,7 @@ from passlib.context import CryptContext
 
 
 # Configuration du hachage des mots de passe
+# todo: revoir l'option de hashage avec le secret key ou un autre secret reservé pour du hash
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
