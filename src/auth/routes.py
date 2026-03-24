@@ -8,6 +8,7 @@ from src.auth.schemas import LoginIn, TokenResponse, RefreshIn, ForgotPasswordRe
 from src.auth.schemas import OTPVerify, OTPRequest
 from src.users.controllers import UserController
 from src.users.models import User
+from src.users.schemas import UserOut, UserUpdateProfile
 from src.auth.controllers import AuthController, OTPController
 
 
@@ -90,9 +91,32 @@ def logout(data: RefreshIn, db: Session = Depends(get_db)):
     return {"detail": "Refresh token revoked"}
 
 
+@router.post("/logout-all")
+def logout_all(data: RefreshIn, db: Session = Depends(get_db)):
+    db_token = AuthCtrl.verify_refresh_token_in_db(db, data.refresh_token)
+    AuthCtrl.revoke_all_user_tokens(db, db_token.user)
+
+    return {"detail": "Logged out from all devices"}
+
+
 @router.get("/me", response_model=dict, tags=["Auth"])
 async def me(current_user: User = Depends(AuthCtrl.get_current_user)):
     return {"id": current_user.id, "first_name": current_user.first_name, "email": current_user.email}
+
+
+@router.put("/me/complete-profile", response_model=UserOut)
+def complete_profile(
+        profile_in: UserUpdateProfile,
+        current_user: User = Depends(AuthCtrl.get_current_user),
+        db: Session = Depends(get_db)
+):
+    """Finalise l'inscription après validation OTP."""
+
+    updated_user = UserController().update_user_profile(db, current_user.user_id, profile_in)
+    if not updated_user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    return updated_user
 
 
 @router.post("/forgot-password", tags=["Auth"])

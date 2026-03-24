@@ -33,21 +33,6 @@ def create_user(new_user: UserCreate, db: Session = Depends(get_db)):
         ) from e
 
 
-@router.put("/complete-profile/{user_id}", response_model=UserOut)
-def complete_profile(
-        user_id: str,
-        profile_in: UserUpdateProfile,
-        db: Session = Depends(get_db)
-):
-    """Finalise l'inscription après validation OTP."""
-
-    updated_user = UserController().update_user(db, user_id, profile_in)
-    if not updated_user:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    return updated_user
-
-
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(db: Session = Depends(get_db), user_id: str = None):
     """

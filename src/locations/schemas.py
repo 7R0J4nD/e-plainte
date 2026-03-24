@@ -20,3 +20,7 @@ class DistrictOut(GeoBase):
     city_id: int
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+
+
+class LocationCreate(GeoBase):
+    parent_id: int

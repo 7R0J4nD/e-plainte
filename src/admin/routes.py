@@ -2,11 +2,16 @@ from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
+from utilities.dependencies import require_role
+
 from utilities.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException
-from src.users.models import User
+from src.auth.controllers import AuthController
+from src.locations.controllers import GeographyController
+from src.users.models import User, Role
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff
 from src.users.controllers import UserController, RoleController
-from src.auth.controllers import AuthController
+from src.locations.schemas import LocationCreate
+
 
 
 
@@ -15,6 +20,7 @@ router = APIRouter()
 UserCtrl = UserController()
 RoleCtrl = RoleController()
 AuthCtrl = AuthController()
+LocationCtrl = GeographyController()
 
 
 
@@ -22,11 +28,14 @@ AuthCtrl = AuthController()
 """
                 ADMIN ROUTES WHO CAN MANAGE USERS
 """
-@router.get("/users", response_model=list[UserOut], status_code=status.HTTP_200_OK, tags=["Admin Users"])
+@router.get(
+    "/users", response_model=list[UserOut], status_code=status.HTTP_200_OK, tags=["Admin Users"],
+    dependencies=[Depends(require_role(["ADMIN"]))]
+)
 async def read_users(
         db: Session = Depends(get_db),
         is_active: bool = None,
-        current_user: User = Depends(AuthCtrl.get_current_user)
+        #current_user: User = Depends(AuthCtrl.get_current_user)
 ):
     """Retrieve all users."""
     try:
@@ -157,6 +166,27 @@ async def delete_role(code: str, db: Session = Depends(get_db)):
         if not RoleCtrl.delete_role(db, code):
             raise HTTPException(status_code=404, detail="Role not found")
         return None
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e
+
+
+
+
+"""
+                ADMIN ROUTES WHO CAN MANAGE LOCATIONS
+"""
+# --- LOCATIONS ENDPOINTS ---
+
+@router.post("/locations", response_model=RoleOut, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
+async def create_location(new_location: LocationCreate, db: Session = Depends(get_db)):
+    """Create a new location."""
+    try:
+        role = LocationCtrl.create_location(db, new_location)
+        return role
+
+    except RoleAlreadyExistsException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(e)) from e
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e

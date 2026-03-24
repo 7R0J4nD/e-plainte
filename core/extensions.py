@@ -20,12 +20,15 @@ def configure_cors(app):
     )
 
 
-def send_email(em_from : EmailStr = None, to : EmailStr = None, subject : str = None, html : str = None, content : str = None):
-
+def send_email(
+        to : EmailStr = None, subject : str = None,
+        html : str = None, content : str = None
+):
+    #onboarding @ resend.dev
     resend.api_key = settings.RESEND_API_KEY
 
     params: resend.Emails.SendParams = {
-        "from": "Acme <onboarding@resend.dev>",
+        "from": f"{settings.MAIL_TITLE} <{settings.EM_FROM}>",
         "to": [to],
         "subject": subject,
         "html": f"""

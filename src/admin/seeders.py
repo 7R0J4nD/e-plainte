@@ -2,6 +2,7 @@ import logging
 
 from sqlalchemy.orm import Session
 
+from core.config import settings
 from ..users.controllers import RoleController
 from ..users.schemas import RoleCreate
 
@@ -35,12 +36,14 @@ def seed_admin_user(db: Session):
     admin_exists = db.query(User).filter(User.email == admin_email).first()
 
     if not admin_exists:
+        hashed_password = User.hash_password(settings.ADMIN_PASSWORD)
+
         # todo: replace static access with .env access
         new_admin = User(
             email=admin_email,
             first_name="System",
             last_name="Admin",
-            hashed_password="hashed_password_here",
+            hashed_password=hashed_password,
             role_code="ADMIN",
             is_active=True,
             is_profile_completed=True

@@ -46,7 +46,7 @@ class OTPController:
 
 
     @staticmethod
-    def generate_otp(db: Session, email: str):
+    def generate_otp(db: Session, email: str) -> str:
         """
         Generates a 6-digit OTP code with expiration and hashes it before storage.
 
@@ -116,7 +116,17 @@ class OTPController:
 
     @staticmethod
     def can_resend_otp(db: Session, email: str) -> bool:
-        """Vérifie si on peut renvoyer un code (anti-spam : 1 min d'attente)."""
+        """
+            Check if we can send a code (anti-spam: 1 min wait).
+
+            Args:
+                db (Session) : database's Session.
+                email (str) : User's email.
+
+            Return:
+                bool : can resend OTP or no.
+        """
+
         last_otp = db.query(OTPCode).filter(
             OTPCode.email == email
         ).order_by(desc(OTPCode.created_at)).first()
@@ -124,13 +134,23 @@ class OTPController:
         if not last_otp:
             return True
 
-        # Calculer le temps écoulé depuis le dernier code
+        # Calculate the time elapsed since the last code
+        # And wait 60 seconds between each transmission
         delta = _now() - last_otp.created_at
-        return delta.total_seconds() > 60  # Attendre 60 secondes entre chaque envoi
+        return delta.total_seconds() > 60
 
     @staticmethod
-    def resend_otp(db: Session, email: str):
-        """Logique de renvoi de code."""
+    def resend_otp(db: Session, email: str) -> str:
+        """
+            OTP code resend logic.
+
+            Args:
+                db (Session) : database's Session.
+                email (str) : User's email.
+
+            Returns:
+            str: Plain OTP code.
+        """
         if not OTPController.can_resend_otp(db, email):
             return None  # Trop tôt pour renvoyer
 
@@ -179,15 +199,15 @@ class AuthController:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
     @staticmethod
-    def create_access_token(subject: int, expires_delta: timedelta | None = None) -> Tuple[str, dict]:
+    def create_access_token(subject: str, token_version: int, expires_delta: timedelta | None = None) -> Tuple[str, dict]:
         expire = _now() + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
         jti = str(uuid.uuid4())
-        payload = {"sub": str(subject), "exp": expire, "jti": jti, "type": "access"}
+        payload = {"sub": str(subject), "token_version": token_version, "exp": expire, "jti": jti, "type": "access"}
         encoded_jwt = jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
         return encoded_jwt, {"jti": jti, "exp": expire}
 
     @staticmethod
-    def create_refresh_token(subject: int, expires_delta: timedelta | None = None) -> Tuple[str, dict]:
+    def create_refresh_token(subject: str, expires_delta: timedelta | None = None) -> Tuple[str, dict]:
         expire = _now() + (expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
         jti = str(uuid.uuid4())
         payload = {"sub": str(subject), "exp": expire, "jti": jti, "type": "refresh"}
@@ -202,6 +222,10 @@ class AuthController:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        if payload["token_version"] != user.token_version:
+            raise HTTPException(status_code=401, detail="Token invalidated")
+
         return user
 
     @staticmethod
@@ -214,7 +238,7 @@ class AuthController:
 
 
     def create_pair_and_store(self, db: Session, user: User):
-        access_token, _ = self.create_access_token(subject=user.id)
+        access_token, _ = self.create_access_token(subject=user.id, token_version=user.token_version)
         refresh_token, refresh_meta = self.create_refresh_token(subject=user.id)
         self.store_refresh_token(db, user, refresh_token, refresh_meta["jti"], refresh_meta["exp"])
         return {"access_token": access_token, "refresh_token": refresh_token}
@@ -232,7 +256,13 @@ class AuthController:
         return db_token
 
     def verify_refresh_token_in_db(self, db: Session, token: str):
-        payload = self._decode_token(token)
+        try:
+            payload = self._decode_token(token)
+        except JWTError:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token"
+            )
 
         # 1. Vérification du type de token
         if payload.get("type") != "refresh":
@@ -247,30 +277,53 @@ class AuthController:
         # 2. Recherche en base de données
         db_token = db.query(RefreshToken).filter(RefreshToken.jti == jti).first()
 
-        # 3. Vérification de l'existence et de l'intégrité
+        # 3. Vérification existence + intégrité
         if not db_token or db_token.token_hash != token_hash:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Refresh token not found or invalid"
             )
 
-        # 4. VÉRIFICATION BLACKLIST (Revoked)
+        # 4. Vérification blacklist
         if db_token.revoked:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token has been blacklisted"
             )
 
-        # 5. Vérification de l'expiration
+        # 5. Vérification expiration
         if db_token.expires_at < _now():
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Refresh token expired"
             )
 
+        # 🔥 6. ANTI-REPLAY (ICI)
+        if db_token.used_at is not None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token already used"
+            )
+
+        #db_token.used_at = _now()
+        db.commit()
+
         return db_token
 
     @staticmethod
     def revoke_refresh_token(db: Session, db_token):
         db_token.revoked = True
+        db.commit()
+
+    @staticmethod
+    def revoke_all_user_tokens(db: Session, user: User):
+        db.query(RefreshToken).filter(
+            RefreshToken.user_id == user.id,
+            RefreshToken.revoked == False
+        ).update(
+            {RefreshToken.revoked: True},
+            synchronize_session=False
+        )
+
+        user.token_version += 1
         db.commit()

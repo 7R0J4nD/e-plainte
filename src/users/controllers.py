@@ -132,8 +132,8 @@ class UserController:
         return db.query(User).filter(User.id == user_id).first()
 
     @staticmethod
-    def update_user(db: Session, user_id: str, profile_data: UserUpdateProfile):
-        db_user = db.query(User).filter(User.id == user_id).first()
+    def update_user_profile(db: Session, user_id: str, profile_data: UserUpdateProfile):
+        db_user = db.query(User).filter(User.id == user_id, User.is_profile_completed == False).first()
         if not db_user:
             return None
 
@@ -148,6 +148,9 @@ class UserController:
         db.commit()
         db.refresh(db_user)
         return db_user
+
+    # todo: Ajout de l'user update : lastname or firstname
+    #todo : update user' password
 
     @staticmethod
     def soft_delete_user(db: Session, user_id: str) -> bool:

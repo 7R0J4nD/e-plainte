@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
 from .models import Region, Prefecture, City, District
-
-
+from .schemas import LocationCreate
 
 
 class GeographyController:
@@ -20,3 +19,7 @@ class GeographyController:
     @staticmethod
     def get_districts_by_city(db: Session, city_id: int):
         return db.query(District).filter(District.city_id == city_id).all()
+
+    @staticmethod
+    def create_location(db: Session, new_location: LocationCreate):
+        pass

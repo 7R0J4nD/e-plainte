@@ -4,7 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
-from src.admin.seeders import seed_roles
+from src.admin.seeders import seed_roles, seed_admin_user
 from src import router as main_route
 from core.config import settings
 from core.database import engine, Base, SessionLocal
@@ -42,7 +42,8 @@ async def lifespan(app: FastAPI):
 
         try:
             seed_roles(db)
-            # Vous pourriez ajouter ici : seed_geography(db), seed_categories(db), etc.
+            seed_admin_user(db)
+
         finally:
             db.close()
 

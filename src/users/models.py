@@ -35,6 +35,7 @@ class User(Base):
     last_name = Column(String, nullable=True)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=True)
+    token_version = Column(Integer, default=0)
 
     is_active = Column(Boolean, default=False)
     is_profile_completed = Column(Boolean, default=False)
