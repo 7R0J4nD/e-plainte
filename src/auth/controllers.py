@@ -426,11 +426,11 @@ class AuthController:
             )
 
         # 6. Anti-replay protection
-        if db_token.used_at is not None:
+        """if db_token.used_at is not None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token already used !"
-            )
+            )"""
 
         #db_token.used_at = _now()
         db.commit()

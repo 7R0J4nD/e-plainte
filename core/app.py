@@ -65,15 +65,15 @@ def create_app() -> FastAPI:
         version="1.0.0",
         description="Système de Gestion des Plaintes - API Modulaire",
         lifespan=lifespan,
-        docs_url="/docs" if settings.DEBUG else None,
-        redoc_url="/redoc" if settings.DEBUG else None,
+        docs_url="/api/v1/docs" if settings.DEBUG else None,
+        redoc_url="/api/v1/redoc" if settings.DEBUG else None,
     )
 
     # Configuration des extensions (CORS, Middlewares, etc.)
     configure_cors(app)
 
     # --- Root Endpoint ---
-    @app.get("/", response_model=dict, tags=["Health"])
+    @app.get("/api/v1/", response_model=dict, tags=["Health"])
     async def root():
         """Point d'entrée racine pour vérifier l'état de l'API."""
         return {
@@ -82,7 +82,7 @@ def create_app() -> FastAPI:
             "date": date.today().isoformat(),
             "version": settings.VERSION,
             "status": "online",
-            "documentation": "/docs" if settings.DEBUG else "Disabled in production"
+            "documentation": "/api/v1/docs" if settings.DEBUG else "Disabled in production"
         }
 
     # Inclusion des routes par modules

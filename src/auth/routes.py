@@ -21,10 +21,22 @@ OtpCtrl = OTPController()
 
 
 
-
+# todo: protéger le send aussi par une verification de resend
 @router.post("/register/otp/send")
 async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
-    """Génère et envoie un OTP par email."""
+    """
+        Generates and sends an OTP by email for the creation of a new account.
+
+        Args:
+            payload (OTPRequest): OTPRequest payload for the new account.
+            db (Session): Session object for the database.
+        Returns:
+            Text-mail: An OTP sent email.
+        Raises:
+            UserAlreadyExistsException: Email already registered.
+            Exception: An error occurred while creating an account.
+    """
+
     try:
         OtpCtrl.can_register(db, payload.email)
         return dict(message="OTP sent successfully")
@@ -78,16 +90,25 @@ async def login(data: LoginIn, db: Session = Depends(get_db)):
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh(data: RefreshIn, db: Session = Depends(get_db)):
+def refresh(
+        data: RefreshIn,
+        db: Session = Depends(get_db)
+):
     db_token = AuthCtrl.verify_refresh_token_in_db(db, data.refresh_token)
     user = db.query(User).filter(User.id == db_token.user_id).first()
     AuthCtrl.revoke_refresh_token(db, db_token)  # rotation
+
     return AuthCtrl.create_pair_and_store(db, user)
 
+
 @router.post("/logout")
-def logout(data: RefreshIn, db: Session = Depends(get_db)):
+def logout(
+        data: RefreshIn,
+        db: Session = Depends(get_db)
+):
     db_token = AuthCtrl.verify_refresh_token_in_db(db, data.refresh_token)
     AuthCtrl.revoke_refresh_token(db, db_token)
+
     return {"detail": "Refresh token revoked"}
 
 
@@ -99,9 +120,15 @@ def logout_all(data: RefreshIn, db: Session = Depends(get_db)):
     return {"detail": "Logged out from all devices"}
 
 
-@router.get("/me", response_model=dict, tags=["Auth"])
+@router.get("/me", response_model=UserOut, tags=["Auth"])
 async def me(current_user: User = Depends(AuthCtrl.get_current_user)):
-    return {"id": current_user.id, "first_name": current_user.first_name, "email": current_user.email}
+    try:
+        return current_user
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to load current user ! {str(e)}"
+        ) from e
 
 
 @router.put("/me/complete-profile", response_model=UserOut)
@@ -114,7 +141,7 @@ def complete_profile(
 
     updated_user = UserController().update_user_profile(db, current_user.id, profile_in)
     if not updated_user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="User not found !")
 
     return updated_user
 
@@ -128,7 +155,7 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     user = UserCtrl.get_user_by_identifier(db, email=payload.email)
 
     if user:
-        # On réutilise notre OTPController sécurisé (avec hachage)
+        # On réutilise notre OTPController sécurisé (avec hachage).
         otp_code = OTPController.generate_otp(db, payload.email)
         print(f"DEBUG: Reset OTP for {payload.email} is {otp_code}")
         OtpCtrl.send_otp(payload.email, otp_code)

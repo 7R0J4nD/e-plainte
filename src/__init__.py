@@ -7,7 +7,7 @@ from src.locations.routes import router as location_router
 
 
 
-router = APIRouter()
+router = APIRouter(prefix="/api/v1")
 
 # Inclut les sous-routers
 router.include_router(auth_router, prefix="/auth", tags=["Auth"])
