@@ -76,7 +76,7 @@ class UserOut(BaseModel):
     is_active: bool
     is_profile_completed: bool
     staff_profile: Optional[StaffProfileOut] = None  # None if user isn't Staff member
-    created_at: datetime
-    updated_at: datetime
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)

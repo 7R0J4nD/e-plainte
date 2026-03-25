@@ -112,7 +112,7 @@ def complete_profile(
 ):
     """Finalise l'inscription après validation OTP."""
 
-    updated_user = UserController().update_user_profile(db, current_user.user_id, profile_in)
+    updated_user = UserController().update_user_profile(db, current_user.id, profile_in)
     if not updated_user:
         raise HTTPException(status_code=404, detail="User not found")
 
