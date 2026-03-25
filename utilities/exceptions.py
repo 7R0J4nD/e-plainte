@@ -13,6 +13,15 @@ class UserNotFoundException(UserException):
         super().__init__(detail_message)
 
 
+class TooManyRequestException(UserException):
+    def __init__(self):
+        #detail_message =
+        super().__init__(
+            "Please wait 1 hour before requesting account creation again with this email," 
+            " or click on “Request new OTP” to receive a new verification code."
+        )
+
+
 class RoleException(Exception):
     """Base class for exceptions in this module."""
     pass

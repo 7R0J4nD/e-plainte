@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from core.database import get_db
-from utilities.exceptions import UserAlreadyExistsException
+from utilities.exceptions import UserAlreadyExistsException, TooManyRequestException
 from src.auth.schemas import LoginIn, TokenResponse, RefreshIn, ForgotPasswordRequest, ResetPasswordConfirm
 from src.auth.schemas import OTPVerify, OTPRequest
 from src.users.controllers import UserController
@@ -21,7 +21,6 @@ OtpCtrl = OTPController()
 
 
 
-# todo: protéger le send aussi par une verification de resend
 @router.post("/register/otp/send")
 async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
     """
@@ -34,44 +33,79 @@ async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
             Text-mail: An OTP sent email.
         Raises:
             UserAlreadyExistsException: Email already registered.
+            TooManyRequestException: Too many requests sent.
             Exception: An error occurred while creating an account.
     """
 
     try:
         OtpCtrl.can_register(db, payload.email)
-        return dict(message="OTP sent successfully")
+        return dict(message="OTP sent successfully.")
+
+    except TooManyRequestException as e:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(e)
+        ) from e
 
     except UserAlreadyExistsException as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
 
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to send code OTP !") from e
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to send code OTP ! {str(e)}"
+        ) from e
 
 
-@router.post("/register/otp/resend")
+@router.post("/register/otp/resend", status_code=status.HTTP_200_OK)
 async def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
-    """Renvoyer un nouveau code OTP si le délai est respecté."""
+    """
+        Resend a new OTP if the waiting time has been respected.
 
-    # 1. Vérifier si l'utilisateur peut renvoyer (Rate Limit)
+        Args:
+            payload (OTPRequest): OTPRequest payload for the new account.
+            db (Session): Session object for the database.
+        Returns:
+            Text-mail: An OTP sent email.
+        Raises:
+            TooManyRequestException: Too many requests sent.
+    """
+
+    # Check if user can resend (Rate Limit)
     if not OTPController.can_resend_otp(db, payload.email):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Please wait 60 seconds before requesting a new code."
+            detail="Please wait 120 seconds before requesting a new code."
         )
 
-    # 2. Générer le nouveau code
     new_code = OTPController.generate_otp(db, payload.email)
     OtpCtrl.send_otp(payload.email, new_code)
-
-    # DEBUG: Simuler l'envoi d'email
-    print(f"DEBUG: NEW OTP for {payload.email} is {new_code}")
 
     return {"message": "A new OTP code has been sent to your email."}
 
 
 @router.post("/register/otp/verify", response_model=TokenResponse)
 async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends(get_db)):
-    """Vérifie l'OTP et crée l'entrée utilisateur vide si valide."""
+    """
+        Verifies the OTP and creates the user account if the code is valid.
+
+        If the OTP is valid and within the allowed time window:
+            - Creates an empty user account
+            - Generates and returns an access/refresh token pair
+
+        If the OTP is invalid or expired:
+            - Returns a 400 error
+            - The user may request a new OTP after the required waiting period
+
+        Args:
+            payload (OTPRequest): OTPRequest payload for the new account.
+            db (Session): Session object for the database.
+        Returns:
+            Dict : Access and refresh tokens.
+        Raises:
+            HTTPException: Invalid or expired OTP
+
+    """
 
     is_valid = OtpCtrl.verify_otp(db, payload.email, payload.code)
 
@@ -79,7 +113,6 @@ async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends
         raise HTTPException(status_code=400, detail="Invalid or expired OTP")
 
     user = UserCtrl.create_user(db, payload)
-
     return AuthCtrl.create_pair_and_store(db, user)
 
 
@@ -146,7 +179,7 @@ def complete_profile(
     return updated_user
 
 
-@router.post("/forgot-password", tags=["Auth"])
+@router.post("/forgot-password", tags=["Auth"], status_code=status.HTTP_200_OK)
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """
     Étape 1: L'utilisateur a oublié son pass.
@@ -155,10 +188,16 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     user = UserCtrl.get_user_by_identifier(db, email=payload.email)
 
     if user:
+
         # On réutilise notre OTPController sécurisé (avec hachage).
         otp_code = OTPController.generate_otp(db, payload.email)
-        print(f"DEBUG: Reset OTP for {payload.email} is {otp_code}")
-        OtpCtrl.send_otp(payload.email, otp_code)
+
+        if OTPController.can_resend_otp(db, payload.email, wait_until=1800):
+
+            # todo: personnaliser le content de l'envoie de l'email, ce n'est pas un code de validation
+            # todo: mais un code de réinitialisation
+            OtpCtrl.send_otp(payload.email, otp_code)
+
 
     return {"message": "If this email exists, an OTP has been sent."}
 

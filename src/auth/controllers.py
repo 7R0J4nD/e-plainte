@@ -17,7 +17,7 @@ from sqlalchemy import desc
 from core.config import settings
 from core.database import get_db
 from core.extensions import send_email
-from utilities.exceptions import UserAlreadyExistsException
+from utilities.exceptions import UserAlreadyExistsException, TooManyRequestException
 from src.users.models import User
 from src.auth.models import OTPCode, RefreshToken
 from src.users.controllers import UserController
@@ -137,13 +137,14 @@ class OTPController:
         return False
 
     @staticmethod
-    def can_resend_otp(db: Session, email: str) -> bool:
+    def can_resend_otp(db: Session, email: str, wait_until: int = 120) -> bool:
         """
             Check if we can send an OTP code (anti-spam: 1 min wait).
 
             Args:
                 db (Session) : database's Session.
                 email (str) : User's email.
+                wait_until: wait time before request new OTP.
 
             Return:
                 bool : can resend OTP or no.
@@ -159,7 +160,7 @@ class OTPController:
         # Calculate the time elapsed since the last code
         # And wait 120 seconds between each transmission
         delta = _now() - last_otp.created_at
-        return delta.total_seconds() > 120
+        return delta.total_seconds() > wait_until
 
     @staticmethod
     def resend_otp(db: Session, email: str) -> str:
@@ -223,6 +224,9 @@ class OTPController:
         # Note: If db_user is None, it's a new registration.
         # If it exists but is_active=False, we simply resend the OTP.
         else:
+            if not self.can_resend_otp(db, email, wait_until=3600):
+                raise TooManyRequestException
+
             otp = self.generate_otp(db, email)
             self.send_otp(email, otp)
 
