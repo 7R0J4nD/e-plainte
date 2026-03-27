@@ -1,3 +1,9 @@
+
+class AppBaseException(Exception):
+    """Base class for exceptions in this app."""
+    pass
+
+
 class UserException(Exception):
     """Base class for exceptions in this module."""
     pass
@@ -41,3 +47,14 @@ class RoleNotFoundException(RoleException):
             "message": "Role not found !",
         }
         super().__init__(detail_message)
+
+
+
+
+class RessourceNotFoundException(AppBaseException):
+    def __init__(self):
+        super().__init__("Ressource not found !")
+
+class RessourceAlreadyExistsException(AppBaseException):
+    def __init__(self):
+        super().__init__("Ressource already exists !")

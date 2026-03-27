@@ -207,7 +207,7 @@ class UserController:
             user.role_code = "AGENT"
         else:
             # S'il existait déjà (ex: ancien employé), on le réactive
-            user.staff_profile.status = "ACTIVE"
+            user.staff_profile.status = "active"
             user.staff_profile.hiring_date = data.hiring_date or datetime.utcnow()
 
         db.commit()

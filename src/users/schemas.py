@@ -37,7 +37,8 @@ class UserRoleUpdate(BaseModel):
 #   STAFF SCHEMAS
 #
 class PromoteToStaff(BaseModel):
-    status: str = "ACTIVE"
+    organization_id: int
+    status: Optional[str] = "active"
     hiring_date: Optional[datetime] = None
 
 

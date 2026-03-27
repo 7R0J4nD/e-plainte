@@ -83,3 +83,6 @@ class Staff(Base):
 
     user_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)
     user = relationship("User", back_populates="staff_profile")
+
+    organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=True)
+    organization = relationship("Organization", back_populates="staff_members")
