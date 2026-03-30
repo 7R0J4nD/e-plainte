@@ -12,26 +12,6 @@ router = APIRouter()
 
 
 
-@router.post("/", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-def create_user(new_user: UserCreate, db: Session = Depends(get_db)):
-    """Create a new user."""
-    try:
-        controller = UserController()
-        user = controller.create_user(db, new_user)
-        return user
-
-    except UserAlreadyExistsException as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from e
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to create user !",
-        ) from e
-
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(db: Session = Depends(get_db), user_id: str = None):

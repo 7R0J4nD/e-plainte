@@ -10,8 +10,7 @@ class OrganizationBase(BaseModel):
     code: str
     description: Optional[str] = None
     parent_id: Optional[int] = None
-    region_id: Optional[int] = None
-    prefecture_id: Optional[int] = None
+    location_id: Optional[int] = None
 
 
 class OrganizationCreate(OrganizationBase):
@@ -22,8 +21,7 @@ class OrganizationUpdate(BaseModel):
     name: Optional[str] = None
     code: Optional[str] = None
     description: Optional[str] = None
-    region_id: Optional[int] = None
-    prefecture_id: Optional[int] = None
+    location_id: Optional[int] = None
 
 
 class OrganizationOut(OrganizationBase):

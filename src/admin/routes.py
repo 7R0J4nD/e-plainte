@@ -5,12 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from core.database import get_db
 from utilities.dependencies import require_role
 
-from utilities.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceAlreadyExistsException, RessourceNotFoundException
+from utilities.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 from src.auth.controllers import AuthController
 from src.locations.controllers import LocationController
 #from src.users.models import User, Role
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate
-from src.locations.schemas import LocationOut
+from src.locations.schemas import LocationOut, LocationUpdate
 from src.users.controllers import UserController, RoleController
 
 from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate
@@ -239,6 +239,52 @@ async def create_location(new_location: LocationCreate, db: Session = Depends(ge
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create location ! {str(e)}"
         ) from e
+
+
+@router.patch("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_200_OK, tags=["Admin Locations"])
+def update_location(location_id: int, update_data: LocationUpdate, db: Session = Depends(get_db)):
+
+    try:
+        updated = LocationCtrl.update(db, location_id, update_data)
+        return updated
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to update location ! {str(e)}") from e
+
+
+@router.delete("/locations/{location_id}", status_code=204, tags=["Admin Locations"])
+def soft_location_deletion(location_id: int, db: Session = Depends(get_db)):
+
+    try:
+        return LocationCtrl.soft_delete(db, location_id)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except UnprocessableActionException as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to delete location ! {str(e)}") from e
+
+
+@router.delete("/locations/hard-deletion/{location_id}", status_code=204, tags=["Admin Locations"])
+def hard_location_deletion(confirmation: bool, location_id: int, db: Session = Depends(get_db)):
+
+    try:
+        return LocationCtrl.hard_delete(db, location_id, confirmation)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except UnprocessableActionException as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to delete location ! {str(e)}") from e
 
 
 

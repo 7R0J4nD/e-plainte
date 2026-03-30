@@ -15,33 +15,6 @@ router = APIRouter()
 
 
 
-
-@router.post("/", response_model=LocationOut, status_code=201)
-def create_location(data: LocationCreate, db: Session = Depends(get_db)):
-    try:
-
-        return LocationController.create(db, data)
-
-    except RessourceNotFoundException as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from e
-
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from e
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create location ! {str(e)}"
-        ) from e
-
-
-
 @router.get("/", response_model=List[LocationOut])
 def read_locations(
     level: Optional[int] = None,
@@ -58,18 +31,3 @@ def read_location_tree(location_id: int, db: Session = Depends(get_db)):
     if not loc:
         raise HTTPException(status_code=404, detail="Location not found")
     return loc
-
-
-
-@router.patch("/{location_id}", response_model=LocationOut)
-def update_location(location_id: int, data: LocationUpdate, db: Session = Depends(get_db)):
-    updated = LocationController.update(db, location_id, data)
-    if not updated:
-        raise HTTPException(status_code=404, detail="Location not found")
-    return updated
-
-@router.delete("/{location_id}", status_code=204)
-def delete_location(location_id: int, db: Session = Depends(get_db)):
-    if not LocationController.delete(db, location_id):
-        raise HTTPException(status_code=404, detail="Location not found")
-    return None

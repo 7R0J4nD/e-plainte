@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator, ValidationInfo
+from pydantic import BaseModel, field_validator, ValidationInfo, Field
 from typing import Optional, List
 
 
@@ -6,13 +6,14 @@ from typing import Optional, List
 
 
 class LocationBase(BaseModel):
-    name: str
-    level: int
-    code: Optional[str] = None
+
+    name: str = Field(..., min_length=1, max_length=255)
+    level: int = Field(..., ge=1, le=15)  # Niveau entre 1 et 10
+    code: Optional[str] = Field(None, max_length=50)
     parent_id: Optional[int] = None
-    neighborhood: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
+    neighborhood: Optional[str] = Field(None, max_length=100)
+    latitude: Optional[float] = Field(None, ge=-90, le=90)
+    longitude: Optional[float] = Field(None, ge=-180, le=180)
 
     @field_validator('code')
     @classmethod

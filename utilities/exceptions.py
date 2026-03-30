@@ -58,3 +58,7 @@ class RessourceNotFoundException(AppBaseException):
 class RessourceAlreadyExistsException(AppBaseException):
     def __init__(self):
         super().__init__("Ressource already exists !")
+
+class UnprocessableActionException(AppBaseException):
+    def __init__(self, msg="Unprocessable action !"):
+        super().__init__(msg)
