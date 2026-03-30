@@ -3,21 +3,43 @@ from sqlalchemy.orm import relationship
 from core.database import Base
 
 
+
+
 class Organization(Base):
     __tablename__ = "organizations"
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, unique=True, nullable=False)
-    code = Column(String, unique=True, index=True)  # ex: DR-MAR (Direction Régionale Maritime)
+    code = Column(String, unique=True, index=True)  # ex: PN-DG (Police Nationale - Direction Générale)
     description = Column(Text, nullable=True)
 
-    # Localisation de l'organisation
-    region_id = Column(Integer, ForeignKey("regions.id"), nullable=True)
-    prefecture_id = Column(Integer, ForeignKey("prefectures.id"), nullable=True)
+    # --- HIÉRARCHIE ORGANISATIONNELLE ---
+    # Auto-référence (identique à ton idée, mais avec la syntaxe moderne)
+    parent_id = Column(Integer, ForeignKey("organizations.id"), nullable=True)
+
+    # --- LOCALISATION DYNAMIQUE ---
+    # On remplace region_id et prefecture_id par un lien vers l'arbre Location
+    location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
 
     # Relations
+    parent = relationship("Organization", remote_side=[id], backref="sub_organizations")
+    location = relationship("Location")
     staff_members = relationship("Staff", back_populates="organization")
-    region = relationship("Region")
-    prefecture = relationship("Prefecture")
 
-    
+    # Pour l'assignation automatique (Lien vers les compétences métiers)
+    competences = relationship("OrganizationCompetence", back_populates="organization")
+
+
+class OrganizationCompetence(Base):
+    __tablename__ = "organization_competences"
+
+    id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False)
+    subcategory_id = Column(Integer, ForeignKey("complaint_subcategories.id"), nullable=False)
+
+    # Cette organisation gère cette sous-catégorie spécifiquement dans ce lieu (et ses enfants)
+    # Si location_id est NULL, c'est une compétence Nationale.
+    location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
+
+    organization = relationship("Organization", back_populates="competences")
+

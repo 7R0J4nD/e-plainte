@@ -52,8 +52,8 @@ class RoleNotFoundException(RoleException):
 
 
 class RessourceNotFoundException(AppBaseException):
-    def __init__(self):
-        super().__init__("Ressource not found !")
+    def __init__(self, msg="Ressource not found !"):
+        super().__init__(msg)
 
 class RessourceAlreadyExistsException(AppBaseException):
     def __init__(self):

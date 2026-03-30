@@ -9,6 +9,7 @@ class OrganizationBase(BaseModel):
     name: str
     code: str
     description: Optional[str] = None
+    parent_id: Optional[int] = None
     region_id: Optional[int] = None
     prefecture_id: Optional[int] = None
 
@@ -27,6 +28,9 @@ class OrganizationUpdate(BaseModel):
 
 class OrganizationOut(OrganizationBase):
     id: int
+
+    # Optionnel : pour voir les sous-entités dans l'API
+    # sub_organizations: List["OrganizationOut"] = []
 
     class Config:
         from_attributes = True

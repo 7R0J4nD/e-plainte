@@ -1,50 +1,35 @@
 from sqlalchemy import Column, String, ForeignKey, Integer, Float
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, backref
 from core.database import Base
 
 
-class Region(Base):
-    __tablename__ = "regions"
+# todo: Ajouter ue table LocationType ou un champ Location type pour classer les locations par type.
+# Second table avec des clés étrangères
+# Ou un champ location type directement dans le model
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, nullable=False)
-    code = Column(String, unique=True, nullable=True)  # ex: RG-01
-
-    prefectures = relationship("Prefecture", back_populates="region", cascade="all, delete-orphan")
-
-
-class Prefecture(Base):
-    __tablename__ = "prefectures"
+class Location(Base):
+    __tablename__ = "locations"
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
-    region_id = Column(Integer, ForeignKey("regions.id"))
+    level = Column(Integer, nullable=False)  # 1=Region, 2=Prefecture, etc.
+    code = Column(String, nullable=True)  # Obligatoire par logique métier si level=1
 
-    region = relationship("Region", back_populates="prefectures")
-    cities = relationship("City", back_populates="prefecture", cascade="all, delete-orphan")
+    # Hiérarchie
+    parent_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
 
-
-class City(Base):
-    __tablename__ = "cities"
-
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
-    pre_id = Column(Integer, ForeignKey("prefectures.id"))
-
-    prefecture = relationship("Prefecture", back_populates="cities")
-    districts = relationship("District", back_populates="city", cascade="all, delete-orphan")
-
-
-class District(Base):
-    __tablename__ = "districts"
-
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
-    city_id = Column(Integer, ForeignKey("cities.id"))
-
-    # Optionnel : Coordonnées GPS par défaut du quartier
-    neighborhood = Column(String, nullable=True)
+    # Détails géographiques (souvent pour le dernier niveau)
+    neighborhood = Column(String, nullable=True)  # Quartier/Lieu-dit
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
 
-    city = relationship("City", back_populates="districts")
+    # Relations
+    sub_locations = relationship(
+        "Location",
+        backref=backref("parent", remote_side=[id]),
+        cascade="all, delete-orphan"
+    )
+
+    # Pour le module Complaints/Staff
+    complaints = relationship("Complaint", back_populates="location")
+

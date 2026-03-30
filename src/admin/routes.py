@@ -7,9 +7,10 @@ from utilities.dependencies import require_role
 
 from utilities.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceAlreadyExistsException, RessourceNotFoundException
 from src.auth.controllers import AuthController
-from src.locations.controllers import GeographyController
+from src.locations.controllers import LocationController
 #from src.users.models import User, Role
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate
+from src.locations.schemas import LocationOut
 from src.users.controllers import UserController, RoleController
 
 from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate
@@ -25,7 +26,7 @@ router = APIRouter()
 UserCtrl = UserController()
 RoleCtrl = RoleController()
 AuthCtrl = AuthController()
-LocationCtrl = GeographyController()
+LocationCtrl = LocationController()
 OrganizationCtrl = OrganizationController()
 
 
@@ -33,6 +34,7 @@ OrganizationCtrl = OrganizationController()
 
 """
                 ADMIN ROUTES WHO CAN MANAGE USERS
+                    --- LOCATIONS ENDPOINTS ---
 """
 @router.get(
     "/users", dependencies=[Depends(require_role(["ADMIN"]))], response_model=list[UserOut],
@@ -42,7 +44,17 @@ async def read_users(
         db: Session = Depends(get_db),
         is_active: bool = None,
 ):
-    """Retrieve all users."""
+    """
+        Retrieve all users.
+
+        Args:
+            db (Session): Session object for the database.
+            is_active (bool): User status filter, is active or not.
+        Returns:
+            List[UserOut]: List of users.
+        Raises:
+            Exception: All internal error.
+    """
     try:
         users = UserCtrl.get_all_users(db, is_active)
         return users
@@ -50,7 +62,7 @@ async def read_users(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to retrieve users !",
+            detail=f"Failed to retrieve users ! {str(e)}",
         ) from e
 
 
@@ -62,14 +74,25 @@ async def read_user(
         db: Session = Depends(get_db),
         user_id: str = None,
 ):
+    """
+        Retrieve user by id.
 
+        Args:
+            db (Session): Session object for the database.
+            user_id (str): User's id.
+        Returns:
+            user (UserOut): User object.
+        Raises:
+            RessourceNotFoundException: User not found.
+            Exception: All other exception.
+    """
     try:
         user = UserCtrl.get_user_by_identifier(db, user_id=user_id)
         if not user:
-            raise UserNotFoundException
+            raise RessourceNotFoundException
         return user
 
-    except UserNotFoundException as e:
+    except RessourceNotFoundException as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e),
@@ -78,13 +101,13 @@ async def read_user(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to retrieve user !",
+            detail=f"Failed to retrieve user ! {str(e)}",
         ) from e
 
 
 @router.patch(
     "/users/{user_id}/role", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserOut,
-        description="Default code ADMIN AGENT USER", tags=["Admin Users"]
+        status_code=status.HTTP_200_OK, description="Default code ADMIN AGENT USER", tags=["Admin Users"]
 )
 async def update_user_role(
         user_id: str,
@@ -173,7 +196,7 @@ async def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e
 
 
-@router.delete("/roles/{code}", status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Roles"])
+@router.delete("/roles/{code}", dependencies=[Depends(require_role(["ADMIN"]))], status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Roles"])
 async def delete_role(code: str, db: Session = Depends(get_db)):
     """Update role."""
     try:
@@ -189,26 +212,39 @@ async def delete_role(code: str, db: Session = Depends(get_db)):
 
 """
                 ADMIN ROUTES WHO CAN MANAGE LOCATIONS
+                     --- LOCATIONS ENDPOINTS ---
 """
-# --- LOCATIONS ENDPOINTS ---
-@router.post("/locations", response_model=RoleOut, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
+
+@router.post("/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
 async def create_location(new_location: LocationCreate, db: Session = Depends(get_db)):
     """Create a new location."""
     try:
-        role = LocationCtrl.create_location(db, new_location)
-        return role
 
-    except RoleAlreadyExistsException as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(e)) from e
+        return LocationCtrl.create(db, new_location)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        ) from e
 
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create location ! {str(e)}"
+        ) from e
 
 
 
 
 """
-                ADMIN ROUTES WHO CAN MANAGE LOCATIONS
+                ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS
 """
 @router.post("/organizations", response_model=OrganizationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Organizations"])
 def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db)):
