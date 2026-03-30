@@ -2,16 +2,14 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from utilities.exceptions import RessourceNotFoundException
 from core.database import get_db
 from .controllers import LocationController
-from .schemas import LocationOut, LocationCreate, LocationUpdate, LocationTreeOut
+from .schemas import LocationOut, LocationTreeOut
 
 
 
 
 router = APIRouter()
-
 
 
 
@@ -23,6 +21,7 @@ def read_locations(
 ):
     """Liste les lieux avec filtres optionnels (niveau ou parent)."""
     return LocationController.get_all(db, level, parent_id)
+
 
 @router.get("/{location_id}/tree", response_model=LocationTreeOut)
 def read_location_tree(location_id: int, db: Session = Depends(get_db)):

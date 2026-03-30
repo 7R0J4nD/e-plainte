@@ -255,7 +255,7 @@ def update_location(location_id: int, update_data: LocationUpdate, db: Session =
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to update location ! {str(e)}") from e
 
 
-@router.delete("/locations/{location_id}", status_code=204, tags=["Admin Locations"])
+@router.delete("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], status_code=204, tags=["Admin Locations"])
 def soft_location_deletion(location_id: int, db: Session = Depends(get_db)):
 
     try:
@@ -271,7 +271,7 @@ def soft_location_deletion(location_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to delete location ! {str(e)}") from e
 
 
-@router.delete("/locations/hard-deletion/{location_id}", status_code=204, tags=["Admin Locations"])
+@router.delete("/locations/hard-deletion/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], status_code=204, tags=["Admin Locations"])
 def hard_location_deletion(confirmation: bool, location_id: int, db: Session = Depends(get_db)):
 
     try:
@@ -292,7 +292,7 @@ def hard_location_deletion(confirmation: bool, location_id: int, db: Session = D
 """
                 ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS
 """
-@router.post("/organizations", response_model=OrganizationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Organizations"])
+@router.post("/organizations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=OrganizationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Organizations"])
 def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db)):
     """Créer un nouvel organe de gestion (Réservé aux admins en théorie)."""
 
@@ -306,13 +306,13 @@ def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create organization !") from e
 
 
-@router.get("/organizations", response_model=List[OrganizationOut], tags=["Admin Organizations"])
+@router.get("/organizations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[OrganizationOut], tags=["Admin Organizations"])
 def list_organizations(db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
     return OrganizationController.get_all(db)
 
 
-@router.get("/organizations/{org_id}", response_model=OrganizationOut, tags=["Admin Organizations"])
+@router.get("/organizations/{org_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=OrganizationOut, tags=["Admin Organizations"])
 def get_organization(org_id: int, db: Session = Depends(get_db)):
     """Récupérer les détails d'une organisation spécifique."""
 
@@ -326,7 +326,7 @@ def get_organization(org_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve organization ! {str(e)}") from e
 
 
-@router.patch("/organizations/{org_id}", response_model=OrganizationOut, tags=["Admin Organizations"])
+@router.patch("/organizations/{org_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=OrganizationOut, tags=["Admin Organizations"])
 def update_organization(org_id: int, update_org: OrganizationUpdate, db: Session = Depends(get_db)):
 
     """Update organization."""
@@ -340,7 +340,7 @@ def update_organization(org_id: int, update_org: OrganizationUpdate, db: Session
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to update organization ! {str(e)}") from e
 
-@router.delete("/organizations/{org_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Organizations"])
+@router.delete("/organizations/{org_id}", dependencies=[Depends(require_role(["ADMIN"]))], status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Organizations"])
 def delete_organization(org_id: int, db: Session = Depends(get_db)):
     """Delete an organization"""
     try:

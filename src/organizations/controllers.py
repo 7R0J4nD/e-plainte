@@ -46,7 +46,7 @@ class OrganizationController:
 
     @staticmethod
     def update_organization(db: Session, org_id: int, org_in: OrganizationUpdate):
-        allowed_fields = {"name", "code", "description", "region_id", "prefecture_id"}
+        allowed_fields = {"name", "code", "description", "location_id"}
 
         db_org = db.query(Organization).filter(Organization.id == org_id).first()
         if not db_org:
