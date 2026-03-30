@@ -1,17 +1,18 @@
 from typing import List
+
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
 from utilities.dependencies import require_role
-
 from utilities.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
+
 from src.auth.controllers import AuthController
 from src.locations.controllers import LocationController
+from src.users.controllers import UserController, RoleController
 #from src.users.models import User, Role
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate
 from src.locations.schemas import LocationOut, LocationUpdate
-from src.users.controllers import UserController, RoleController
 
 from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate
 from src.organizations.controllers import OrganizationController
