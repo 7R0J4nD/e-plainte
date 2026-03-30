@@ -34,6 +34,9 @@ async def lifespan(app: FastAPI):
         Note: Dans un environnement async, on pourrait utiliser un moteur async,
         mais ici on reste sur le create_all standard de SQLAlchemy.
         """
+        from src.complaints.models import Complaint, ComplaintCategory, ComplaintSubCategory
+        print(Base.metadata.tables.keys())
+
         Base.metadata.create_all(bind=engine)
         logger.info("✅ Base de données PostgreSQL initialisée avec succès")
 
