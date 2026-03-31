@@ -81,10 +81,17 @@ class LocationTypeController:
     @staticmethod
     def update(db: Session, type_id: int, data: LocationTypeUpdate):
         """Met à jour un type de localisation"""
+        allowed_fields = {"name", "name_fr", "description", "code_prefix", "is_active"}
         location_type = LocationTypeController.get_by_id(db, type_id)
+        location_type.locations_count = None
+
+        if not location_type:
+            raise RessourceNotFoundException("Location type not found !")
+
 
         for key, value in data.model_dump(exclude_unset=True).items():
-            setattr(location_type, key, value)
+            if key in allowed_fields:
+                setattr(location_type, key, value)
 
         db.commit()
         db.refresh(location_type)

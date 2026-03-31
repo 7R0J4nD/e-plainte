@@ -13,15 +13,17 @@ from utilities.exceptions import (
 from src.auth.controllers import AuthController
 from src.locations.controllers import LocationController, LocationTypeController
 from src.users.controllers import UserController, RoleController
-#from src.users.models import User, Role
+
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate
-from src.locations.schemas import LocationResponse, LocationUpdate, LocationTreeResponse, LocationTypeCreate, LocationTypeOut
+from src.locations.schemas import (
+    LocationOut, LocationUpdate, LocationTreeResponse, LocationTypeCreate, LocationTypeOut, LocationTypeUpdate
+)
 
 from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate
 from src.organizations.controllers import OrganizationController
 #from src.organizations.models import Organization
 from src.locations.schemas import LocationCreate
-
+#from src.users.models import User, Role
 
 
 
@@ -281,6 +283,27 @@ def get_location_type(type_id: int, db: Session = Depends(get_db)):
         ) from e
 
 
+@router.put(
+    "/locations-types/types/{type_id}", dependencies=[Depends(require_role(["ADMIN"]))],
+        response_model=LocationTypeOut, status_code=status.HTTP_200_OK, tags=["Admin Locations Types"]
+)
+def update_location_type(type_id: int, data: LocationTypeUpdate, db: Session = Depends(get_db)):
+    """Met à jour un type de localisation"""
+
+    try:
+        updated = LocationTCtrl.update(db, type_id, data)
+        return updated
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update location type ! {str(e)}"
+        ) from e
+
+
 
 
 
@@ -290,7 +313,7 @@ def get_location_type(type_id: int, db: Session = Depends(get_db)):
                      --- LOCATIONS ENDPOINTS ---
 """
 
-@router.post("/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationResponse, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
+@router.post("/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
 async def create_location(new_location: LocationCreate, db: Session = Depends(get_db)):
     """Create a new location."""
     try:
@@ -316,7 +339,7 @@ async def create_location(new_location: LocationCreate, db: Session = Depends(ge
         ) from e
 
 
-@router.patch("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationResponse, status_code=status.HTTP_200_OK, tags=["Admin Locations"])
+@router.patch("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_200_OK, tags=["Admin Locations"])
 def update_location(location_id: int, update_data: LocationUpdate, db: Session = Depends(get_db)):
 
     try:

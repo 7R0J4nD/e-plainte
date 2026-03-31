@@ -76,9 +76,10 @@ class LocationTypeCreate(LocationTypeBase):
 
 
 class LocationTypeUpdate(BaseModel):
+    name: Optional[str] = None
     name_fr: Optional[str] = None
-    name_en: Optional[str] = None
     description: Optional[str] = None
+    code_prefix: Optional[str] = None
     is_active: Optional[bool] = None
     #display_order: Optional[int] = None
     #metadata: Optional[Dict[str, Any]] = None
@@ -114,10 +115,10 @@ class LocationUpdate(BaseModel):
 
 
 
-class LocationResponse(LocationBase):
+class LocationOut(LocationBase):
     id: int
     location_type: Optional[LocationTypeOut] = None
-    parent: Optional['LocationResponse'] = None
+    parent: Optional['LocationOut'] = None
 
     class Config:
         from_attributes = True
@@ -138,5 +139,5 @@ class LocationTreeResponse(BaseModel):
 
 
 # Mise à jour des références forward
-LocationResponse.model_rebuild()
+LocationOut.model_rebuild()
 LocationTreeResponse.model_rebuild()

@@ -6,7 +6,7 @@ from core.database import get_db
 from src.locations.controllers import LocationTypeController, LocationController
 from src.locations.schemas import (
     LocationTypeCreate, LocationTypeUpdate, LocationTypeOut,
-    LocationCreate, LocationUpdate, LocationResponse, LocationTreeResponse
+    LocationCreate, LocationUpdate, LocationOut, LocationTreeResponse
 )
 
 
@@ -16,23 +16,18 @@ router = APIRouter()
 
 
 
-@router.put("/types/{type_id}", response_model=LocationTypeOut)
-def update_location_type(type_id: int, data: LocationTypeUpdate, db: Session = Depends(get_db)):
-    """Met à jour un type de localisation"""
-    return LocationTypeController.update(db, type_id, data)
-
 @router.delete("/types/{type_id}")
 def delete_location_type(type_id: int, db: Session = Depends(get_db)):
     """Supprime un type de localisation (seulement s'il n'a pas de locations)"""
     return LocationTypeController.delete(db, type_id)
 
 # ============ Locations Routes ============
-@router.post("/", response_model=LocationResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=LocationOut, status_code=status.HTTP_201_CREATED)
 def create_location(data: LocationCreate, db: Session = Depends(get_db)):
     """Crée une nouvelle localisation"""
     return LocationController.create(db, data)
 
-@router.get("/", response_model=List[LocationResponse])
+@router.get("/", response_model=List[LocationOut])
 def get_locations(
     type_name: Optional[str] = Query(None, description="Filtrer par type (region, prefecture, etc.)"),
     type_level: Optional[int] = Query(None, ge=1, le=10, description="Filtrer par niveau"),
@@ -48,12 +43,12 @@ def get_locations(
         # Par défaut, retourner les régions (niveau 1)
         return LocationController.get_all_by_type(db, type_level=1)
 
-@router.get("/regions/", response_model=List[LocationResponse])
+@router.get("/regions/", response_model=List[LocationOut])
 def get_regions(db: Session = Depends(get_db)):
     """Récupère toutes les régions"""
     return LocationController.get_regions(db)
 
-@router.get("/regions/{region_id}/prefectures/", response_model=List[LocationResponse])
+@router.get("/regions/{region_id}/prefectures/", response_model=List[LocationOut])
 def get_prefectures_by_region(region_id: int, db: Session = Depends(get_db)):
     """Récupère toutes les préfectures d'une région"""
     return LocationController.get_prefectures_by_region(db, region_id)
@@ -67,17 +62,17 @@ def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_d
     """
     return LocationController.get_hierarchy(db, location_id)
 
-@router.get("/{location_id}", response_model=LocationResponse)
+@router.get("/{location_id}", response_model=LocationOut)
 def get_location(location_id: int, db: Session = Depends(get_db)):
     """Récupère une localisation par son ID"""
     return LocationController.get_by_id(db, location_id)
 
-@router.get("/{location_id}/children/", response_model=List[LocationResponse])
+@router.get("/{location_id}/children/", response_model=List[LocationOut])
 def get_location_children(location_id: int, db: Session = Depends(get_db)):
     """Récupère toutes les sous-localisations d'une location"""
     return LocationController.get_by_parent(db, location_id)
 
-@router.put("/{location_id}", response_model=LocationResponse)
+@router.put("/{location_id}", response_model=LocationOut)
 def update_location(location_id: int, data: LocationUpdate, db: Session = Depends(get_db)):
     """Met à jour une localisation"""
     return LocationController.update(db, location_id, data)
