@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, ForeignKey, Integer, Float, JSON, Boolean
+from sqlalchemy import Column, String, ForeignKey, Integer, Float, Boolean
 from sqlalchemy.orm import relationship, backref, validates
 from core.database import Base
 
@@ -48,7 +48,7 @@ class LocationType(Base):
     code_prefix = Column(String(6), nullable=True, unique=True)  # "RG", "PF", "CM", "CT", "QT"
     description = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
-    display_order = Column(Integer, default=0)
+    #display_order = Column(Integer, default=0)
     #metadata = Column(JSON, nullable=True)  # Pour stocker des infos supplémentaires
 
     # Relations

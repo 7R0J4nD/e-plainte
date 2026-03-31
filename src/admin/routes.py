@@ -304,6 +304,27 @@ def update_location_type(type_id: int, data: LocationTypeUpdate, db: Session = D
         ) from e
 
 
+@router.delete(
+    "/locations-types/types/{type_id}", dependencies=[Depends(require_role(["ADMIN"]))],
+        status_code=status.HTTP_200_OK, tags=["Admin Locations Types"]
+)
+def delete_location_type(type_id: int, db: Session = Depends(get_db)):
+    """Supprime un type de localisation (seulement s'il n'a pas de locations)"""
+
+    try:
+        return LocationTCtrl.soft_delete(db, type_id)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except UnprocessableActionException as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to delete location ! {str(e)}"
+        ) from e
+
 
 
 

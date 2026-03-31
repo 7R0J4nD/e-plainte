@@ -5,7 +5,7 @@ from typing import Optional, List
 from fastapi import HTTPException, status
 
 from utilities.exceptions import (
-    RessourceAlreadyExistsException, RessourceNotFoundException
+    RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 )
 from src.locations.models import Location, LocationType
 from src.locations.schemas import (
@@ -15,6 +15,21 @@ from src.locations.schemas import (
 
 class LocationTypeController:
     """Gestion des types de localisations"""
+
+    @staticmethod
+    def _validate_no_children(db: Session, location_id: int):
+        """
+        Vérifie qu'une location n'a pas d'enfants avant suppression
+        """
+        children_count = db.query(Location).filter(
+            Location.type_id == location_id
+        ).count()
+
+        if children_count > 0:
+            raise UnprocessableActionException(
+                f"Cannot delete this location type because it contains {children_count} sub-locations. "
+                "Do you confirm permanent deletion ?"
+            )
 
     @staticmethod
     def create(db: Session, data: LocationTypeCreate):
@@ -98,21 +113,18 @@ class LocationTypeController:
         return location_type
 
     @staticmethod
-    def delete(db: Session, type_id: int):
+    def soft_delete(db: Session, type_id: int):
         """Supprime un type de localisation (seulement s'il n'a pas de locations)"""
         location_type = LocationTypeController.get_by_id(db, type_id)
 
-        # Vérifier si des locations utilisent ce type
-        locations_count = db.query(Location).filter(Location.type_id == type_id).count()
-        if locations_count > 0:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Impossible de supprimer ce type car {locations_count} localisations l'utilisent"
-            )
+        if not location_type:
+            raise RessourceNotFoundException("Location type not found !")
+
+        LocationTypeController._validate_no_children(db, type_id)
 
         db.delete(location_type)
         db.commit()
-        return {"message": "Type de localisation supprimé avec succès"}
+        return None
 
 
 class LocationController:
@@ -126,10 +138,7 @@ class LocationController:
         # Récupérer le type de la localisation à créer
         location_type = db.query(LocationType).filter(LocationType.id == type_id).first()
         if not location_type:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Type de localisation invalide."
-            )
+            raise RessourceNotFoundException("Location type not found !")
 
         if parent_id is None:
             # Seul le niveau 1 peut ne pas avoir de parent

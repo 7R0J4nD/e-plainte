@@ -16,10 +16,7 @@ router = APIRouter()
 
 
 
-@router.delete("/types/{type_id}")
-def delete_location_type(type_id: int, db: Session = Depends(get_db)):
-    """Supprime un type de localisation (seulement s'il n'a pas de locations)"""
-    return LocationTypeController.delete(db, type_id)
+
 
 # ============ Locations Routes ============
 @router.post("/", response_model=LocationOut, status_code=status.HTTP_201_CREATED)
