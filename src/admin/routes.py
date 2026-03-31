@@ -361,7 +361,39 @@ async def create_location(new_location: LocationCreate, db: Session = Depends(ge
         ) from e
 
 
-@router.patch("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_200_OK, tags=["Admin Locations"])
+@router.get(
+    "/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[LocationOut],
+        status_code=status.HTTP_201_CREATED, tags=["Admin Locations"]
+)
+def get_locations(
+    type_name: Optional[str] = Query(None, description="Filter by type (eg. region, prefecture, etc.)"),
+    type_level: Optional[int] = Query(None, ge=1, le=10, description="Filter by type location level (eg. 1, 2, 3)"),
+    parent_id: Optional[int] = Query(None, description="Filter by parent (required parent_id)"),
+    db: Session = Depends(get_db)
+):
+    """Récupère les localisations avec filtres"""
+    try:
+        if parent_id:
+            return LocationController.get_by_parent(db, parent_id)
+        elif type_name or type_level:
+            return LocationController.get_all_by_type(db, type_name, type_level)
+        else:
+            # Par défaut, retourner les locations de niveau 1
+            return LocationController.get_all_by_type(db, type_level=1)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve locations ! {str(e)}"
+        )from e
+
+
+@router.patch(
+    "/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut,
+        status_code=status.HTTP_200_OK, tags=["Admin Locations"]
+)
 def update_location(location_id: int, update_data: LocationUpdate, db: Session = Depends(get_db)):
 
     try:

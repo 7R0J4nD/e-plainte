@@ -212,10 +212,7 @@ class LocationController:
         ).filter(Location.id == location_id).first()
 
         if not location:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Location non trouvée."
-            )
+            raise RessourceNotFoundException("Location not found !")
 
         return location
 
@@ -233,10 +230,8 @@ class LocationController:
                 LocationType.is_active == True
             ).first()
             if not location_type:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Type de localisation '{type_name}' non trouvé"
-                )
+                raise RessourceNotFoundException(f"Location type '{type_name}' not found !")
+
             query = query.filter(Location.type_id == location_type.id)
 
         elif type_level:
@@ -245,10 +240,8 @@ class LocationController:
                 LocationType.is_active == True
             ).first()
             if not location_type:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Aucun type trouvé pour le niveau {type_level}"
-                )
+                raise RessourceNotFoundException(f"Location type '{type_level}' not found !")
+
             query = query.filter(Location.type_id == location_type.id)
 
         return query.order_by(Location.name).all()

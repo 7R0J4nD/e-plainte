@@ -20,27 +20,6 @@ router = APIRouter()
 
 # ============ Locations Routes ============
 
-@router.get("/", response_model=List[LocationOut])
-def get_locations(
-    type_name: Optional[str] = Query(None, description="Filtrer par type (region, prefecture, etc.)"),
-    type_level: Optional[int] = Query(None, ge=1, le=10, description="Filtrer par niveau"),
-    parent_id: Optional[int] = Query(None, description="Filtrer par parent"),
-    db: Session = Depends(get_db)
-):
-    """Récupère les localisations avec filtres"""
-    if parent_id:
-        return LocationController.get_by_parent(db, parent_id)
-    elif type_name or type_level:
-        return LocationController.get_all_by_type(db, type_name, type_level)
-    else:
-        # Par défaut, retourner les régions (niveau 1)
-        return LocationController.get_all_by_type(db, type_level=1)
-
-@router.get("/regions/", response_model=List[LocationOut])
-def get_regions(db: Session = Depends(get_db)):
-    """Récupère toutes les régions"""
-    return LocationController.get_regions(db)
-
 @router.get("/regions/{region_id}/prefectures/", response_model=List[LocationOut])
 def get_prefectures_by_region(region_id: int, db: Session = Depends(get_db)):
     """Récupère toutes les préfectures d'une région"""
