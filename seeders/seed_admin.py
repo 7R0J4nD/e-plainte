@@ -3,8 +3,8 @@ import logging
 from sqlalchemy.orm import Session
 
 from core.config import settings
-from ..users.controllers import RoleController
-from ..users.schemas import RoleCreate
+from src.users.controllers import RoleController
+from src.users.schemas import RoleCreate
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ def seed_roles(db: Session):
 
 
 def seed_admin_user(db: Session):
-    from ..users.models import User
+    from src.users.models import User
 
     admin_email = "admin@system.com"
     admin_exists = db.query(User).filter(User.email == admin_email).first()

@@ -5,14 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
 from utilities.dependencies import require_role
-from utilities.exceptions import UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
+from utilities.exceptions import (
+    UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceAlreadyExistsException,
+    RessourceNotFoundException, UnprocessableActionException
+)
 
 from src.auth.controllers import AuthController
-from src.locations.controllers import LocationController
+from src.locations.controllers import LocationController, LocationTypeController
 from src.users.controllers import UserController, RoleController
 #from src.users.models import User, Role
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate
-from src.locations.schemas import LocationOut, LocationUpdate
+from src.locations.schemas import LocationResponse, LocationUpdate, LocationTreeResponse, LocationTypeCreate, LocationTypeOut
 
 from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate
 from src.organizations.controllers import OrganizationController
@@ -28,6 +31,7 @@ UserCtrl = UserController()
 RoleCtrl = RoleController()
 AuthCtrl = AuthController()
 LocationCtrl = LocationController()
+LocationTCtrl = LocationTypeController()
 OrganizationCtrl = OrganizationController()
 
 
@@ -210,13 +214,45 @@ async def delete_role(code: str, db: Session = Depends(get_db)):
 
 
 
+"""
+                ADMIN ROUTES WHO CAN MANAGE LOCATIONS
+                   --- LOCATION TYPES ENDPOINTS ---
+"""
+
+@router.post(
+    "/locations-types/", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationTypeOut,
+    status_code=status.HTTP_201_CREATED, tags=["Admin Locations Types"]
+)
+def create_location_type(data: LocationTypeCreate, db: Session = Depends(get_db)):
+    """Crée un nouveau type de localisation (Région, Préfecture, etc.)"""
+    try:
+        return LocationTypeController.create(db, data)
+
+    except RessourceAlreadyExistsException as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(e),
+        ) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create location type ! {str(e)}"
+        ) from e
+
+
+
+
+
+
+
 
 """
                 ADMIN ROUTES WHO CAN MANAGE LOCATIONS
                      --- LOCATIONS ENDPOINTS ---
 """
 
-@router.post("/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
+@router.post("/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationResponse, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
 async def create_location(new_location: LocationCreate, db: Session = Depends(get_db)):
     """Create a new location."""
     try:
@@ -242,7 +278,7 @@ async def create_location(new_location: LocationCreate, db: Session = Depends(ge
         ) from e
 
 
-@router.patch("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_200_OK, tags=["Admin Locations"])
+@router.patch("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationResponse, status_code=status.HTTP_200_OK, tags=["Admin Locations"])
 def update_location(location_id: int, update_data: LocationUpdate, db: Session = Depends(get_db)):
 
     try:
