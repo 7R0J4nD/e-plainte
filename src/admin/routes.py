@@ -1,7 +1,7 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from core.database import get_db
 from utilities.dependencies import require_role
@@ -238,6 +238,27 @@ def create_location_type(data: LocationTypeCreate, db: Session = Depends(get_db)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create location type ! {str(e)}"
+        ) from e
+
+
+@router.get(
+    "/locations-types", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[LocationTypeOut],
+        status_code=status.HTTP_200_OK, tags=["Admin Locations Types"]
+)
+def get_location_types(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+    is_active: Optional[bool] = None,
+    db: Session = Depends(get_db)
+):
+    """Récupère tous les types de localisations"""
+    try:
+        return LocationTCtrl.get_all(db, skip, limit, is_active)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve location type ! {str(e)}"
         ) from e
 
 
