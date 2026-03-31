@@ -138,15 +138,13 @@ class LocationController:
         # Récupérer le type de la localisation à créer
         location_type = db.query(LocationType).filter(LocationType.id == type_id).first()
         if not location_type:
-            raise RessourceNotFoundException("Location type not found !")
+            raise RessourceNotFoundException(f"Location type {type_id} not found !")
 
         if parent_id is None:
             # Seul le niveau 1 peut ne pas avoir de parent
             if location_type.level != 1:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Une {location_type.name_fr} (niveau {location_type.level}) doit avoir un parent."
-                )
+                raise ValueError(f"Parent ID is required for level {location_type.level} locations")
+
             return None
 
         # Récupérer la location parente avec son type
@@ -155,21 +153,13 @@ class LocationController:
         ).first()
 
         if not parent:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"La location parente avec l'ID {parent_id} n'existe pas."
-            )
+            raise ValueError("Parent location with id {} does not exist".format(parent_id))
 
         # Vérifier la continuité des niveaux
         expected_parent_level = location_type.level - 1
         if parent.location_type.level != expected_parent_level:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(
-                    f"Une {location_type.name_fr} doit avoir un parent de niveau {expected_parent_level}. "
-                    f"Le parent fourni est une {parent.location_type.name_fr} (niveau {parent.location_type.level})."
-                )
-            )
+            raise ValueError(f"Location '{location_type.name}' parent's expected level should be {expected_parent_level}. "
+                    f"Parent location {parent.location_type.name} (level is {parent.location_type.level}).")
 
         return parent
 
@@ -177,7 +167,7 @@ class LocationController:
     def validate_code_uniqueness(db: Session, type_id: int, code: str, exclude_id: Optional[int] = None):
         """Vérifie l'unicité du code pour un type donné"""
         if not code:
-            return
+            raise ValueError('Code is mandatory for locations')
 
         query = db.query(Location).filter(
             Location.type_id == type_id,
@@ -190,10 +180,7 @@ class LocationController:
         existing = query.first()
         if existing:
             location_type = db.query(LocationType).filter(LocationType.id == type_id).first()
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Le code '{code}' est déjà utilisé pour une {location_type.name_fr}."
-            )
+            raise ValueError(f"Code '{code}' already exists for this {location_type.name_en}.")
 
     @staticmethod
     def create(db: Session, data: LocationCreate):

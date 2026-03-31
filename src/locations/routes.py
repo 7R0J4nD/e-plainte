@@ -19,10 +19,6 @@ router = APIRouter()
 
 
 # ============ Locations Routes ============
-@router.post("/", response_model=LocationOut, status_code=status.HTTP_201_CREATED)
-def create_location(data: LocationCreate, db: Session = Depends(get_db)):
-    """Crée une nouvelle localisation"""
-    return LocationController.create(db, data)
 
 @router.get("/", response_model=List[LocationOut])
 def get_locations(

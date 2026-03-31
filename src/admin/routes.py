@@ -327,14 +327,15 @@ def delete_location_type(type_id: int, db: Session = Depends(get_db)):
 
 
 
-
-
 """
                 ADMIN ROUTES WHO CAN MANAGE LOCATIONS
                      --- LOCATIONS ENDPOINTS ---
 """
 
-@router.post("/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Locations"])
+@router.post(
+    "/locations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut,
+        status_code=status.HTTP_201_CREATED, tags=["Admin Locations"]
+)
 async def create_location(new_location: LocationCreate, db: Session = Depends(get_db)):
     """Create a new location."""
     try:
