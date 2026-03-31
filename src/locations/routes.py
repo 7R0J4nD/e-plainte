@@ -16,11 +16,6 @@ router = APIRouter()
 
 
 
-@router.get("/types/{type_id}", response_model=LocationTypeOut)
-def get_location_type(type_id: int, db: Session = Depends(get_db)):
-    """Récupère un type de localisation par son ID"""
-    return LocationTypeController.get_by_id(db, type_id)
-
 @router.put("/types/{type_id}", response_model=LocationTypeOut)
 def update_location_type(type_id: int, data: LocationTypeUpdate, db: Session = Depends(get_db)):
     """Met à jour un type de localisation"""

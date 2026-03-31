@@ -5,7 +5,7 @@ from typing import Optional, List
 from fastapi import HTTPException, status
 
 from utilities.exceptions import (
-    RessourceAlreadyExistsException
+    RessourceAlreadyExistsException, RessourceNotFoundException
 )
 from src.locations.models import Location, LocationType
 from src.locations.schemas import (
@@ -59,10 +59,7 @@ class LocationTypeController:
         """Récupère un type par son ID"""
         location_type = db.query(LocationType).filter(LocationType.id == type_id).first()
         if not location_type:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Type de localisation non trouvé"
-            )
+            raise RessourceNotFoundException
 
         location_type.locations_count = db.query(Location).filter(
             Location.type_id == location_type.id

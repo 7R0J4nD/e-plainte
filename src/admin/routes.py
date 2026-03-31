@@ -258,10 +258,27 @@ def get_location_types(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve location type ! {str(e)}"
+            detail=f"Failed to retrieve all location type ! {str(e)}"
         ) from e
 
 
+@router.get(
+    "/locations-types/{type_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationTypeOut,
+        status_code=status.HTTP_200_OK, tags=["Admin Locations Types"]
+)
+def get_location_type(type_id: int, db: Session = Depends(get_db)):
+    """Récupère un type de localisation par son ID"""
+    try:
+        return LocationTypeController.get_by_id(db, type_id)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve location type ! {str(e)}"
+        ) from e
 
 
 
