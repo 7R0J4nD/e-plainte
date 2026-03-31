@@ -45,7 +45,7 @@ class LocationType(Base):
     name_fr = Column(String, nullable=True)  # "Région"
     #name_en = Column(String, nullable=True)  # "Region"
     level = Column(Integer, nullable=False, unique=True)  # 1, 2, 3, 4, 5
-    code_prefix = Column(String(6), nullable=True)  # "RG", "PF", "CM", "CT", "QT"
+    code_prefix = Column(String(6), nullable=True, unique=True)  # "RG", "PF", "CM", "CT", "QT"
     description = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
     display_order = Column(Integer, default=0)

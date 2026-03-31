@@ -81,7 +81,7 @@ class LocationTypeUpdate(BaseModel):
     description: Optional[str] = None
     is_active: Optional[bool] = None
     #display_order: Optional[int] = None
-    metadata: Optional[Dict[str, Any]] = None
+    #metadata: Optional[Dict[str, Any]] = None
 
 
 class LocationTypeOut(LocationTypeBase):

@@ -16,17 +16,6 @@ router = APIRouter()
 
 
 
-
-@router.get("/types/", response_model=List[LocationTypeOut])
-def get_location_types(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=1000),
-    is_active: Optional[bool] = None,
-    db: Session = Depends(get_db)
-):
-    """Récupère tous les types de localisations"""
-    return LocationTypeController.get_all(db, skip, limit, is_active)
-
 @router.get("/types/{type_id}", response_model=LocationTypeOut)
 def get_location_type(type_id: int, db: Session = Depends(get_db)):
     """Récupère un type de localisation par son ID"""
