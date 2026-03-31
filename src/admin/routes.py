@@ -220,7 +220,7 @@ async def delete_role(code: str, db: Session = Depends(get_db)):
 """
 
 @router.post(
-    "/locations-types/", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationTypeOut,
+    "/locations-types", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationTypeOut,
     status_code=status.HTTP_201_CREATED, tags=["Admin Locations Types"]
 )
 def create_location_type(data: LocationTypeCreate, db: Session = Depends(get_db)):

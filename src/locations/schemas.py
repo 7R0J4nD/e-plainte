@@ -54,7 +54,7 @@ class LocationTreeOut(LocationOut):
     
 """
 
-# src/locations/schemas.py
+
 from pydantic import BaseModel, Field, field_validator, ValidationInfo
 from typing import Optional, List, Dict, Any
 from datetime import datetime
@@ -64,13 +64,11 @@ from datetime import datetime
 class LocationTypeBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=50, description="Slug unique: 'region', 'prefecture'")
     name_fr: Optional[str] = Field(None, max_length=100)
-    name_en: Optional[str] = Field(None, max_length=100)
     level: int = Field(..., ge=1, le=10, description="Niveau hiérarchique (1 pour le plus haut)")
-    code_prefix: Optional[str] = Field(None, max_length=10, description="Préfixe pour les codes: 'RG', 'PF'")
+    code_prefix: Optional[str] = Field(None, max_length=4, description="Préfixe pour les codes: 'RG', 'PF'")
     description: Optional[str] = None
     is_active: bool = True
-    display_order: int = 0
-    metadata: Optional[Dict[str, Any]] = None
+    # display_order: Optional[int] = None
 
 
 class LocationTypeCreate(LocationTypeBase):
@@ -82,7 +80,7 @@ class LocationTypeUpdate(BaseModel):
     name_en: Optional[str] = None
     description: Optional[str] = None
     is_active: Optional[bool] = None
-    display_order: Optional[int] = None
+    #display_order: Optional[int] = None
     metadata: Optional[Dict[str, Any]] = None
 
 
@@ -100,10 +98,8 @@ class LocationBase(BaseModel):
     type_id: int = Field(..., description="ID du type de localisation")
     code: Optional[str] = Field(None, max_length=50)
     parent_id: Optional[int] = None
-    neighborhood: Optional[str] = Field(None, max_length=255)
     latitude: Optional[float] = Field(None, ge=-90, le=90)
     longitude: Optional[float] = Field(None, ge=-180, le=180)
-    metadata: Optional[Dict[str, Any]] = None
 
 
 class LocationCreate(LocationBase):
@@ -113,10 +109,9 @@ class LocationCreate(LocationBase):
 class LocationUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     code: Optional[str] = Field(None, max_length=50)
-    neighborhood: Optional[str] = Field(None, max_length=255)
     latitude: Optional[float] = Field(None, ge=-90, le=90)
     longitude: Optional[float] = Field(None, ge=-180, le=180)
-    metadata: Optional[Dict[str, Any]] = None
+
 
 
 class LocationResponse(LocationBase):
@@ -134,10 +129,8 @@ class LocationTreeResponse(BaseModel):
     name: str
     code: Optional[str] = None
     location_type: LocationTypeOut
-    neighborhood: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
-    metadata: Optional[Dict[str, Any]] = None
     children: List['LocationTreeResponse'] = []
 
     class Config:
