@@ -16,14 +16,6 @@ router = APIRouter()
 
 
 
-
-# ============ Locations Routes ============
-
-@router.get("/regions/{region_id}/prefectures/", response_model=List[LocationOut])
-def get_prefectures_by_region(region_id: int, db: Session = Depends(get_db)):
-    """Récupère toutes les préfectures d'une région"""
-    return LocationController.get_prefectures_by_region(db, region_id)
-
 @router.get("/hierarchy/", response_model=List[LocationTreeOut])
 def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_db)):
     """
@@ -32,6 +24,15 @@ def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_d
     Sinon, retourne toutes les racines (régions).
     """
     return LocationController.get_hierarchy(db, location_id)
+
+
+
+@router.get("/regions/{region_id}/prefectures/", response_model=List[LocationOut])
+def get_prefectures_by_region(region_id: int, db: Session = Depends(get_db)):
+    """Récupère toutes les préfectures d'une région"""
+    return LocationController.get_prefectures_by_region(db, region_id)
+
+
 
 @router.get("/{location_id}/children/", response_model=List[LocationOut])
 def get_location_children(location_id: int, db: Session = Depends(get_db)):

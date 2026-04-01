@@ -427,6 +427,16 @@ def get_location(location_id: int, db: Session = Depends(get_db)):
         )from e
 
 
+@router.get("/hierarchy/", response_model=List[LocationTreeOut])
+def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_db)):
+    """
+    Récupère la hiérarchie complète des localisations.
+    Si location_id est fourni, retourne l'arbre à partir de cette location.
+    Sinon, retourne toutes les racines (régions).
+    """
+    return LocationController.get_hierarchy(db, location_id)
+
+
 @router.patch(
     "/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut,
         status_code=status.HTTP_200_OK, tags=["Admin Locations"]

@@ -70,6 +70,8 @@ class LocationType(Base):
         if value:
             value = value.lower()
 
+        return value
+
     def __repr__(self):
         return f"<LocationType {self.name_fr} (level={self.level})>"
 
