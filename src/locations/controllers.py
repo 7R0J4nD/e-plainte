@@ -1,7 +1,7 @@
 
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import and_
-from typing import Optional, List
+from typing import Optional
 from fastapi import HTTPException, status
 
 from utilities.exceptions import (
@@ -9,7 +9,7 @@ from utilities.exceptions import (
 )
 from src.locations.models import Location, LocationType
 from src.locations.schemas import (
-    LocationCreate, LocationUpdate, LocationTypeCreate, LocationTypeUpdate
+    LocationCreate, LocationUpdate, LocationTypeCreate, LocationTypeUpdate, LocationTreeOut
 )
 
 
@@ -226,7 +226,7 @@ class LocationController:
 
         if type_name:
             location_type = db.query(LocationType).filter(
-                LocationType.name == type_name,
+                LocationType.name == type_name.lower(),
                 LocationType.is_active == True
             ).first()
             if not location_type:
@@ -260,24 +260,27 @@ class LocationController:
     @staticmethod
     def get_hierarchy(db: Session, location_id: Optional[int] = None):
         """
-        Récupère la hiérarchie complète.
-        Si location_id est fourni, retourne l'arbre à partir de cette location.
-        Sinon, retourne toutes les racines (niveau 1).
+            Récupère la hiérarchie complète.
+            Si location_id est fourni, retourne l'arbre à partir de cette location.
+            Sinon, retourne toutes les racines (niveau 1).
         """
+
         if location_id:
             location = LocationController.get_by_id(db, location_id)
-            return LocationController._build_hierarchy_tree(db, location)
-        else:
-            # Récupérer le type de niveau 1
-            root_type = db.query(LocationType).filter(LocationType.level == 1).first()
-            if not root_type:
+            if not location:
                 return []
+            return [LocationController._build_hierarchy_tree(db, location)]
 
-            roots = db.query(Location).options(
-                joinedload(Location.location_type)
-            ).filter(Location.type_id == root_type.id).order_by(Location.name).all()
+        # Récupérer le type de niveau 1
+        root_type = db.query(LocationType).filter(LocationType.level == 1).first()
+        if not root_type:
+            return []
 
-            return [LocationController._build_hierarchy_tree(db, root) for root in roots]
+        roots = db.query(Location).options(
+            joinedload(Location.location_type)
+        ).filter(Location.type_id == root_type.id).order_by(Location.name).all()
+
+        return [LocationController._build_hierarchy_tree(db, root) for root in roots]
 
     @staticmethod
     def get_regions(db: Session):
@@ -308,33 +311,47 @@ class LocationController:
         return prefectures
 
     @staticmethod
-    def _build_hierarchy_tree(db: Session, location: Location):
+    def _build_hierarchy_tree(db, location: Location) -> LocationTreeOut:
         """
-        Construit l'arbre hiérarchique récursivement
+        Construit récursivement l'arbre hiérarchique d'une location
         """
-        # Récupérer les enfants avec leurs types
-        children = db.query(Location).options(
-            joinedload(Location.location_type)
-        ).filter(Location.parent_id == location.id).order_by(Location.name).all()
 
-        from src.locations.schemas import LocationTreeResponse
+        # Récupérer les enfants
+        children = (
+            db.query(Location)
+            .options(joinedload(Location.location_type))
+            .filter(Location.parent_id == location.id)
+            .order_by(Location.name)
+            .all()
+        )
 
-        return LocationTreeResponse(
+        # Construire l'objet réponse
+        node = LocationTreeOut(
             id=location.id,
             name=location.name,
             code=location.code,
             location_type=location.location_type,
-            neighborhood=location.neighborhood,
             latitude=location.latitude,
             longitude=location.longitude,
-            metadata=location.metadata,
-            children=[LocationController._build_hierarchy_tree(db, child) for child in children]
+            children=[]
         )
+
+        # Ajouter les enfants récursivement
+        for child in children:
+            node.children.append(
+                LocationController._build_hierarchy_tree(db, child)
+            )
+
+        return node
 
     @staticmethod
     def update(db: Session, location_id: int, data: LocationUpdate):
         """Met à jour une location"""
+        allowed_fields = {"name", "code", "latitude" ,"longitude"}
         location = LocationController.get_by_id(db, location_id)
+
+        if not location:
+            raise RessourceNotFoundException("Location not found !")
 
         # Vérifier l'unicité du code si modifié
         if data.code and data.code != location.code:
@@ -344,7 +361,8 @@ class LocationController:
 
         # Mettre à jour les champs
         for key, value in data.model_dump(exclude_unset=True).items():
-            setattr(location, key, value)
+            if key in allowed_fields:
+                setattr(location, key, value)
 
         db.commit()
         db.refresh(location)

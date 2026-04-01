@@ -2,6 +2,8 @@ from sqlalchemy import Column, String, ForeignKey, Integer, Float, Boolean
 from sqlalchemy.orm import relationship, backref, validates
 from core.database import Base
 
+from src.complaints.models import Complaint  # si tu as ce modèle
+
 
 # todo: Ajouter ue table LocationType ou un champ Location type pour classer les locations par type.
 # Second table avec des clés étrangères
@@ -63,36 +65,63 @@ class LocationType(Base):
                 raise ValueError("The prefix code must not exceed 4 characters.")
         return value
 
+    @validates('name')
+    def validate_name(self, key, value):
+        if value:
+            value = value.lower()
+
     def __repr__(self):
         return f"<LocationType {self.name_fr} (level={self.level})>"
+
 
 
 class Location(Base):
     __tablename__ = "locations"
 
+    # --- Colonnes ---
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
     code = Column(String, nullable=False, index=True)
 
-    # Clé étrangère vers le type de localisation
+    # Type de localisation
     type_id = Column(Integer, ForeignKey("location_types.id"), nullable=False)
 
     # Hiérarchie
     parent_id = Column(Integer, ForeignKey("locations.id"), nullable=True, index=True)
 
-    # Détails géographiques
+    # Coordonnées géographiques
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
 
-    # Métadonnées additionnelles
-    #metadata = Column(JSON, nullable=True)  # Pour stocker des infos spécifiques
-
-    # Relations
+    # --- Relations ---
+    # Relation vers le type de location
     location_type = relationship("LocationType", back_populates="locations")
-    parent = relationship("Location", remote_side=[id], backref="children")
 
-    # Pour le module Complaints/Staff (à adapter selon votre modèle)
-    complaints = relationship("Complaint", back_populates="location")
+    # Relation hiérarchique : parent <-> children
+    parent = relationship(
+        "Location",
+        remote_side=[id],
+        back_populates="children"
+    )
+    children = relationship(
+        "Location",
+        back_populates="parent",
+        lazy="selectin"  # optimisation pour éviter N+1 queries
+    )
 
+    # Complaints
+    complaints = relationship("Complaint", back_populates="location", lazy="selectin")
+
+    # --- Validation ---
+    @validates('code')
+    def validate_code_prefix(self, key, value):
+        if value:
+            value = value.upper()
+            if len(value) > 4:
+                raise ValueError("The prefix code must not exceed 4 characters.")
+        return value
+
+    # --- Représentation ---
     def __repr__(self):
-        return f"<Location {self.name} ({self.location_type.name_fr if self.location_type else 'Unknown'})>"
+        type_name = self.location_type.name_fr if self.location_type else 'Unknown'
+        return f"<Location {self.name} ({type_name})>"

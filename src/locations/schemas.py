@@ -124,7 +124,7 @@ class LocationOut(LocationBase):
         from_attributes = True
 
 
-class LocationTreeResponse(BaseModel):
+class LocationTreeOut(BaseModel):
     """Représentation arborescente d'une location avec ses enfants"""
     id: int
     name: str
@@ -132,7 +132,7 @@ class LocationTreeResponse(BaseModel):
     location_type: LocationTypeOut
     latitude: Optional[float] = None
     longitude: Optional[float] = None
-    children: List['LocationTreeResponse'] = []
+    children: List['LocationTreeOut'] = []
 
     class Config:
         from_attributes = True
@@ -140,4 +140,4 @@ class LocationTreeResponse(BaseModel):
 
 # Mise à jour des références forward
 LocationOut.model_rebuild()
-LocationTreeResponse.model_rebuild()
+LocationTreeOut.model_rebuild()

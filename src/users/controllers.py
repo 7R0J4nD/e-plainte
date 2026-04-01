@@ -228,3 +228,13 @@ class UserController:
             db.commit()
             db.refresh(user)
         return user
+
+    def retrieve_user_role(self, db: Session, user_id: str):
+        db_user = self.get_user_by_identifier(db, user_id=user_id)
+
+        if not db_user:
+            raise UserNotFoundException
+
+        return db.query(Role).filter(Role.code == db_user.role_code).first()
+
+

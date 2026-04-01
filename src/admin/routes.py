@@ -10,20 +10,22 @@ from utilities.exceptions import (
     RessourceNotFoundException, UnprocessableActionException
 )
 
-from src.auth.controllers import AuthController
-from src.locations.controllers import LocationController, LocationTypeController
+from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate, UserRoleOut
 from src.users.controllers import UserController, RoleController
 
-from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate
+from src.auth.controllers import AuthController
+
 from src.locations.schemas import (
-    LocationOut, LocationUpdate, LocationTreeResponse, LocationTypeCreate, LocationTypeOut, LocationTypeUpdate
+    LocationCreate, LocationOut, LocationUpdate, LocationTreeOut, LocationTypeCreate, LocationTypeOut,
+    LocationTypeUpdate
 )
+from src.locations.controllers import LocationController, LocationTypeController
 
 from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate
 from src.organizations.controllers import OrganizationController
-#from src.organizations.models import Organization
-from src.locations.schemas import LocationCreate
-#from src.users.models import User, Role
+
+
+
 
 
 
@@ -44,13 +46,10 @@ OrganizationCtrl = OrganizationController()
                     --- LOCATIONS ENDPOINTS ---
 """
 @router.get(
-    "/users", dependencies=[Depends(require_role(["ADMIN"]))], response_model=list[UserOut],
-        status_code=status.HTTP_200_OK, tags=["Admin Users"],
+"/users", dependencies=[Depends(require_role(["ADMIN"]))], response_model=list[UserOut],
+    status_code=status.HTTP_200_OK, tags=["Admin Users"],
 )
-async def read_users(
-        db: Session = Depends(get_db),
-        is_active: bool = None,
-):
+async def read_users(db: Session = Depends(get_db), is_active: bool = None):
     """
         Retrieve all users.
 
@@ -74,13 +73,10 @@ async def read_users(
 
 
 @router.get(
-    "/users/{user_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserOut,
-        status_code=status.HTTP_200_OK, tags=["Admin Users"]
+"/users/{user_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserOut,
+    status_code=status.HTTP_200_OK, tags=["Admin Users"]
 )
-async def read_user(
-        db: Session = Depends(get_db),
-        user_id: str = None,
-):
+async def read_user(db: Session = Depends(get_db), user_id: str = None):
     """
         Retrieve user by id.
 
@@ -100,16 +96,39 @@ async def read_user(
         return user
 
     except RessourceNotFoundException as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e),
-        ) from e
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
 
     except Exception as e:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve user ! {str(e)}",
-        ) from e
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve user ! {str(e)}") from e
+
+
+@router.get(
+"/users/{user_id}/role", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserRoleOut,
+    status_code=status.HTTP_200_OK, tags=["Admin Users"]
+)
+async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
+    """
+        Retrieve user by id and return user's role.
+
+        Args:
+            db (Session): Session object for the database.
+            user_id (str): User's id.
+        Returns:
+            Role (UserRoleOut): User role object.
+        Raises:
+            RessourceNotFoundException: User not found.
+            Exception: All other exception.
+    """
+    try:
+        return UserCtrl.retrieve_user_role(db, user_id)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve user's role ! {str(e)}") from e
 
 
 @router.patch(
@@ -386,6 +405,24 @@ def get_locations(
 
     except Exception as e:
         raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve all locations ! {str(e)}"
+        )from e
+
+
+@router.get(
+    "/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut,
+        status_code=status.HTTP_200_OK, tags=["Admin Locations"]
+)
+def get_location(location_id: int, db: Session = Depends(get_db)):
+    """Récupère une localisation par son ID"""
+    try:
+        return LocationController.get_by_id(db, location_id)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve locations ! {str(e)}"
         )from e
 
@@ -400,11 +437,16 @@ def update_location(location_id: int, update_data: LocationUpdate, db: Session =
         updated = LocationCtrl.update(db, location_id, update_data)
         return updated
 
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve)) from ve
+
     except RessourceNotFoundException as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
 
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to update location ! {str(e)}") from e
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to update location ! {str(e)}"
+        ) from e
 
 
 @router.delete("/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], status_code=204, tags=["Admin Locations"])

@@ -29,6 +29,10 @@ class RoleOut(RoleBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class UserRoleOut(RoleBase):
+    pass
+
+
 class UserRoleUpdate(BaseModel):
     role: str
 
