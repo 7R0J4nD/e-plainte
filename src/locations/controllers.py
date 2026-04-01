@@ -131,6 +131,21 @@ class LocationController:
     """Gestion des localisations"""
 
     @staticmethod
+    def _validate_no_children(db: Session, location_id: int):
+        """
+        Vérifie qu'une location n'a pas d'enfants avant suppression
+        """
+        children_count = db.query(Location).filter(
+            Location.parent_id == location_id
+        ).count()
+
+        if children_count > 0:
+            raise UnprocessableActionException(
+                f"Cannot delete this location because it contains {children_count} sub-locations. "
+                "Do you confirm permanent deletion ?"
+            )
+
+    @staticmethod
     def validate_parent_level(db: Session, type_id: int, parent_id: Optional[int]):
         """
         Valide que le parent a le niveau (level - 1)
@@ -255,6 +270,9 @@ class LocationController:
             joinedload(Location.location_type)
         ).filter(Location.parent_id == parent_id).order_by(Location.name).all()
 
+        if not children:
+            return []
+
         return children
 
     @staticmethod
@@ -370,18 +388,15 @@ class LocationController:
         return LocationController.get_by_id(db, location_id)
 
     @staticmethod
-    def delete(db: Session, location_id: int):
+    def soft_delete(db: Session, location_id: int):
         """Supprime une location si elle n'a pas d'enfants"""
         location = LocationController.get_by_id(db, location_id)
 
         # Vérifier s'il y a des enfants
-        children_count = db.query(Location).filter(Location.parent_id == location_id).count()
-        if children_count > 0:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Impossible de supprimer cette location car elle a {children_count} sous-localisation(s)."
-            )
+        LocationController._validate_no_children(db, location_id)
 
         db.delete(location)
         db.commit()
         return {"message": "Location supprimée avec succès"}
+
+

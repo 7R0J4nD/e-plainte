@@ -6,9 +6,10 @@ APP_MODULE = server:app
 
 # Variable pour le message de migration (usage: make migrate msg="ajout colonne age")
 msg ?= "migration sans description"
+password ?=
 
 
-.PHONY: help install dev start clean test db-up migrate upgrade downgrade history status tree-project docker-re-build
+.PHONY: help install dev start clean test db-up migrate upgrade downgrade history status tree-project docker-re-build connect-postgres
 
 help: ## Affiche l'aide
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -67,3 +68,16 @@ tree-project:
 
 docker-re-build:
 	docker compose up -d --build
+
+connect-postgres:
+	sudo -u postgres psql
+
+disconnect-postgres:
+	# Terminer toutes les connexions à e_plainte sauf la vôtre
+	PGPASSWORD="$(password)" psql -h localhost -U own -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'e_plainte' AND pid <> pg_backend_pid();"
+
+	# Vérifier qu'il n'y a plus de connexions
+	PGPASSWORD="$(password)" psql -h localhost -U own -d postgres -c "SELECT pid, usename, application_name FROM pg_stat_activity WHERE datname = 'e_plainte';"
+
+connecte-own:
+	PGPASSWORD="$(password)" psql -h localhost -U own -d postgres

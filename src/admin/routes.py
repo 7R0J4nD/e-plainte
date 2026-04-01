@@ -410,8 +410,8 @@ def get_locations(
 
 
 @router.get(
-    "/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut,
-        status_code=status.HTTP_200_OK, tags=["Admin Locations"]
+"/locations/{location_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=LocationOut,
+    status_code=status.HTTP_200_OK, tags=["Admin Locations"]
 )
 def get_location(location_id: int, db: Session = Depends(get_db)):
     """Récupère une localisation par son ID"""
@@ -427,14 +427,45 @@ def get_location(location_id: int, db: Session = Depends(get_db)):
         )from e
 
 
-@router.get("/hierarchy/", response_model=List[LocationTreeOut])
+@router.get(
+"/locations/{location_id}/children/", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[LocationOut],
+    status_code=status.HTTP_200_OK, tags=["Admin Locations"]
+)
+def get_location_children(location_id: int, db: Session = Depends(get_db)):
+    """Récupère toutes les sous-localisations d'une location"""
+    try:
+        return LocationController.get_by_parent(db, location_id)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve children locations ! {str(e)}"
+        )from e
+
+
+@router.get(
+"/locations/hierarchy/", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[LocationTreeOut],
+    status_code=status.HTTP_200_OK, tags=["Admin Locations"]
+)
 def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_db)):
     """
     Récupère la hiérarchie complète des localisations.
     Si location_id est fourni, retourne l'arbre à partir de cette location.
     Sinon, retourne toutes les racines (régions).
     """
-    return LocationController.get_hierarchy(db, location_id)
+
+    try:
+        return LocationCtrl.get_hierarchy(db, location_id)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve locations hierarchy ! {str(e)}"
+        )from e
 
 
 @router.patch(
