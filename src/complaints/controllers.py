@@ -1,10 +1,86 @@
 import datetime
 import uuid
+from typing import Optional
 from sqlalchemy.orm import Session
-from .models import Complaint, ComplaintStatus
-from .schemas import ComplaintCreate
+
+from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
+from .models import Complaint, ComplaintStatus, ComplaintCategory
+from .schemas import ComplaintCreate, ComplaintCategoryCreate, ComplaintCategoryUpdate
 
 from src.organizations.models import Organization
+
+
+
+
+class ComplaintCategoryController:
+    @staticmethod
+    def _retrieve_complaint_category(db: Session, complaint_cat_id: Optional[int] = None, all_cat: bool = False):
+        if not all_cat:
+            return db.query(ComplaintCategory).filter(ComplaintCategory.id == complaint_cat_id).first()
+
+        return db.query(ComplaintCategory).filter()
+
+    @staticmethod
+    def create_category(db: Session, data: ComplaintCategoryCreate):
+        db_complaint_cat = db.query(ComplaintCategory).filter(ComplaintCategory.name == data.name.lower()).first()
+        if db_complaint_cat:
+            raise RessourceAlreadyExistsException
+
+        new_complaint_cat = ComplaintCategory(**data.model_dump())
+        db.add(new_complaint_cat)
+        db.commit()
+        db.refresh(new_complaint_cat)
+        return new_complaint_cat
+
+    @staticmethod
+    def get_all_complaints_category(db: Session):
+        return ComplaintCategoryController._retrieve_complaint_category(db=db, all_cat=True)
+
+    @staticmethod
+    def get_complaints_category(db: Session, complaint_cat_id: int):
+        cat_complaint = ComplaintCategoryController._retrieve_complaint_category(db=db, complaint_cat_id=complaint_cat_id)
+
+        if not cat_complaint:
+            raise RessourceNotFoundException
+        return cat_complaint
+
+    @staticmethod
+    def update_category(db: Session, update_data: ComplaintCategoryUpdate, complaint_cat_id: int):
+        allowed_fields = {"name", "description"}
+        cat = ComplaintCategoryController._retrieve_complaint_category(db=db, complaint_cat_id=complaint_cat_id)
+        if not cat:
+            raise RessourceNotFoundException
+
+        update = update_data.model_dump(exclude_unset=True)
+        for key, value in update.items():
+            if key in allowed_fields:
+                setattr(cat, key, value)
+
+        db.commit()
+        db.refresh(cat)
+        return cat
+
+    @staticmethod
+    def delete_category(db: Session, cat_complaint_id: int):
+        db_cat_complaint = db.query(ComplaintCategory).filter(ComplaintCategory.id == cat_complaint_id).first()
+        if db_cat_complaint:
+            db.delete(db_cat_complaint)
+            db.commit()
+            return True
+
+        raise RessourceNotFoundException
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 class ComplaintController:

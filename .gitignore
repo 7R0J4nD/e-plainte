@@ -1,5 +1,6 @@
 
 temp_code
+temp_ctrl.txt
 
 migrations/
 alembic/
@@ -31,3 +32,6 @@ env/
 dist/
 build/
 *.egg-info/
+
+core/config.py
+core/permissions.py

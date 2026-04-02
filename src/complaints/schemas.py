@@ -5,6 +5,25 @@ from datetime import datetime
 from .models import ComplaintStatus
 
 
+class ComplaintCategoryCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    score: int
+
+
+class ComplaintCategoryUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    score: int
+
+
+class ComplaintCategoryOut(BaseModel):
+    id: int
+    name: str
+    description: Optional[str] = None
+    score: int
+
+
 class ComplaintCreate(BaseModel):
     title: str
     description: str

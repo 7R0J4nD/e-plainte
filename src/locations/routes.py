@@ -48,6 +48,6 @@ def get_location_children(location_id: int, db: Session = Depends(get_db)):
 
     except Exception as e:
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve locations hierarchy ! {str(e)}"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve locations children ! {str(e)}"
         )from e
 

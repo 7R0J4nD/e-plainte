@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, ForeignKey, Integer, Text, DateTime, Enum, func
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, validates
 import enum
 from core.database import Base
 
@@ -11,8 +11,16 @@ class ComplaintCategory(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, unique=True, nullable=False)
     description = Column(String, nullable=True)
+    score = Column(Integer, nullable=False)
 
     subcategories = relationship("ComplaintSubCategory", back_populates="category", cascade="all, delete-orphan")
+
+    @validates('name')
+    def validate_name(self, key, value):
+        if value:
+            value = value.lower()
+
+        return value
 
 
 class ComplaintSubCategory(Base):
