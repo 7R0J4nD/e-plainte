@@ -33,5 +33,5 @@ dist/
 build/
 *.egg-info/
 
-core/config.py
+
 core/permissions.py
