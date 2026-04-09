@@ -1,11 +1,16 @@
 import datetime
 import uuid
-from typing import Optional
+from typing import Optional, Any
+
+from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
+from core.storage import save_upload_file
 from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
-from .models import Complaint, ComplaintStatus, ComplaintCategory
-from .schemas import ComplaintCreate, ComplaintCategoryCreate, ComplaintCategoryUpdate
+
+from .models import Complaint, ComplaintStatus, ComplaintCategory, ComplaintAttachment, ComplaintTimeline
+from src.organizations.controllers import OrganizationController
+from .schemas import ComplaintAuthCreate, ComplaintCategoryCreate, ComplaintCategoryUpdate, TimelineCreate
 
 from src.organizations.models import Organization
 
@@ -90,53 +95,73 @@ class ComplaintController:
         count = db.query(Complaint).count()
         return f"CP-{year}-{count + 1:04d}"
 
-    # Dans src/complaints/controllers.py
-
     @staticmethod
-    def find_organization_by_recursive_location(db: Session, location_id: int, subcategory_id: int):
-        """
-        Remonte l'arbre des locations pour trouver l'organisation responsable.
-        """
-        current_loc_id = location_id
-
-        while current_loc_id is not None:
-            # 1. Chercher si une organisation a compétence sur CETTE location précise
-            competence = db.query(OrganizationCompetence).filter(
-                OrganizationCompetence.subcategory_id == subcategory_id,
-                OrganizationCompetence.location_id == current_loc_id
-            ).first()
-
-            if competence:
-                return competence.organization_id
-
-            # 2. Sinon, on récupère le parent pour la prochaine itération
-            current_loc = db.query(Location).filter(Location.id == current_loc_id).first()
-            current_loc_id = current_loc.parent_id if current_loc else None
-
-        # 3. Si rien trouvé au niveau local/régional, chercher le niveau National (location_id=None)
-        national_comp = db.query(OrganizationCompetence).filter(
-            OrganizationCompetence.subcategory_id == subcategory_id,
-            OrganizationCompetence.location_id == None
-        ).first()
-
-        return national_comp.organization_id if national_comp else None
-
-    @staticmethod
-    def create_complaint(db: Session, citizen_id: str, data: ComplaintCreate):
-        # 1. Générer la référence unique
+    def create_complaint(db: Session, data: Any, citizen_id: str = None, **extra_info):
         ref = ComplaintController.generate_reference(db)
 
-        # 2. Création de l'objet
+        # --- ASSIGNATION AUTOMATIQUE ---
+        org_id = OrganizationController.find_responsible_organization(
+            db, data.location_id, data.category_id
+        )
+
         db_complaint = Complaint(
             reference=ref,
             citizen_id=citizen_id,
-            **data.model_dump()
+            organization_id=org_id,
+            **data.model_dump(),
+            **extra_info  # Injecte email/nom si connecté
         )
-
-        # 3. TODO: Logique d'assignation automatique à une organisation
-        # basée sur le district_id et la subcategory_id
 
         db.add(db_complaint)
         db.commit()
         db.refresh(db_complaint)
         return db_complaint
+
+    @staticmethod
+    def add_timeline_entry(db: Session, complaint_id: int, user_id: str, data: TimelineCreate,
+                           event_type: str = "COMMENT"):
+        complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+        if not complaint:
+            return None
+
+        old_status = complaint.status
+
+        # 1. Si un nouveau statut est fourni, on met à jour la plainte
+        if data.new_status and data.new_status != old_status:
+            complaint.status = data.new_status
+            event_type = "STATUS_CHANGE"
+
+        # 2. Créer l'entrée dans la timeline
+        new_entry = ComplaintTimeline(
+            complaint_id=complaint_id,
+            user_id=user_id,
+            event_type=event_type,
+            content=data.content,
+            old_status=old_status if event_type == "STATUS_CHANGE" else None,
+            new_status=data.new_status,
+            is_internal=data.is_internal
+        )
+
+        db.add(new_entry)
+        db.commit()
+        db.refresh(new_entry)
+        return new_entry
+
+
+
+
+class MediaController:
+    @staticmethod
+    def add_attachment(db: Session, complaint_id: int, file: UploadFile):
+        file_path = save_upload_file(file)
+
+        db_attachment = ComplaintAttachment(
+            complaint_id=complaint_id,
+            file_path=file_path,
+            file_type=file.content_type,
+            file_name=file.filename
+        )
+        db.add(db_attachment)
+        db.commit()
+        db.refresh(db_attachment)
+        return db_attachment

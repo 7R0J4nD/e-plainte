@@ -119,7 +119,7 @@ class Location(Base):
     def validate_code_prefix(self, key, value):
         if value:
             value = value.upper()
-            if len(value) > 4:
+            if len(value) > 6:
                 raise ValueError("The prefix code must not exceed 4 characters.")
         return value
 

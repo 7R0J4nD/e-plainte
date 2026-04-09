@@ -1,10 +1,16 @@
-from pydantic import BaseModel
-from typing import Optional, List
+from pydantic import BaseModel, Field
+from typing import Optional, List, Literal
 from datetime import datetime
 
-from .models import ComplaintStatus
+from .models import ComplaintStatus, ComplainantType, CanalType, FormatType
 
 
+
+
+
+"""
+        --- COMPLAINTS CATEGORIES SCHEMAS ---
+"""
 class ComplaintCategoryCreate(BaseModel):
     name: str
     description: Optional[str] = None
@@ -24,12 +30,34 @@ class ComplaintCategoryOut(BaseModel):
     score: int
 
 
-class ComplaintCreate(BaseModel):
+
+
+
+
+"""
+        --- COMPLAINTS SCHEMAS ---
+"""
+class ComplaintBase(BaseModel):
     title: str
     description: str
-    district_id: int
-    subcategory_id: int
-    priority: Optional[str] = "MEDIUM"
+    location_id: int
+    category_id: int
+    canal: CanalType
+    complainant_type: ComplainantType
+    format: FormatType
+
+
+
+# Schéma pour Plainte Anonyme
+class ComplaintAnonymousCreate(ComplaintBase):
+    is_anonymous: Literal[True] = Field(True) # Toujours True ici
+    # On peut quand même laisser optionnel le téléphone pour le suivi
+    #phone: Optional[str] = None
+
+
+# Schéma pour Utilisateur Connecté
+class ComplaintAuthCreate(ComplaintBase):
+    is_anonymous: bool = False
 
 
 class ComplaintOut(BaseModel):
@@ -37,8 +65,46 @@ class ComplaintOut(BaseModel):
     reference: str
     title: str
     status: ComplaintStatus
-    priority: str
+    #priority: str
     created_at: datetime
 
     class Config:
         from_attributes = True
+
+
+class AttachmentOut(BaseModel):
+    id: int
+    file_name: str
+    file_path: str
+    class Config:
+        from_attributes = True
+
+class ComplaintDetailOut(ComplaintOut):
+    description: str
+    attachments: List[AttachmentOut] = []
+
+
+
+
+
+class TimelineCreate(BaseModel):
+    content: str
+    is_internal: bool = False
+    new_status: Optional[str] = None # Si on veut changer le statut en même temps
+
+class TimelineOut(BaseModel):
+    id: int
+    event_type: str
+    content: str
+    old_status: Optional[str]
+    new_status: Optional[str]
+    is_internal: bool
+    created_at: datetime
+    author_name: str # On pourra mapper le nom de l'auteur ici
+
+    class Config:
+        from_attributes = True
+
+
+
+#ComplaintAnonymousCreate.model_rebuild()

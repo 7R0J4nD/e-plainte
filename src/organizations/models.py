@@ -2,6 +2,8 @@ from sqlalchemy import Column, String, ForeignKey, Integer, Text
 from sqlalchemy.orm import relationship
 from core.database import Base
 
+from src.complaints.models import ComplaintCategory
+
 
 
 
@@ -35,11 +37,13 @@ class OrganizationCompetence(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False)
-    subcategory_id = Column(Integer, ForeignKey("complaint_subcategories.id"), nullable=False)
+    category_id = Column(Integer, ForeignKey("complaint_categories.id"), nullable=False)
 
     # Cette organisation gère cette sous-catégorie spécifiquement dans ce lieu (et ses enfants)
     # Si location_id est NULL, c'est une compétence Nationale.
     location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
 
     organization = relationship("Organization", back_populates="competences")
+    category = relationship("ComplaintCategory", back_populates="competences")
+    location = relationship("Location")
 

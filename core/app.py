@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from seeders.seed_admin import seed_roles, seed_admin_user
-from seeders.seed_locations import init_location_types
+from seeders.seed_locations import seed_togo_locations
 from src import router as main_route
 from core.config import settings
 from core.database import engine, Base, SessionLocal
@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI):
         Note: Dans un environnement async, on pourrait utiliser un moteur async,
         mais ici on reste sur le create_all standard de SQLAlchemy.
         """
-        from src.complaints.models import Complaint, ComplaintCategory, ComplaintSubCategory
+        from src.complaints.models import Complaint, ComplaintCategory
         print(Base.metadata.tables.keys())
 
         Base.metadata.create_all(bind=engine)
@@ -47,7 +47,7 @@ async def lifespan(app: FastAPI):
         try:
             seed_roles(db)
             seed_admin_user(db)
-            init_location_types(db)
+            seed_togo_locations(db)
 
         finally:
             db.close()
@@ -78,7 +78,7 @@ def create_app() -> FastAPI:
     configure_cors(app)
 
     # --- Root Endpoint ---
-    @app.get("/api/v1/", response_model=dict, tags=["Health"])
+    @app.get("/api/v1", response_model=dict, tags=["Health"])
     async def root():
         """Point d'entrée racine pour vérifier l'état de l'API."""
         return {

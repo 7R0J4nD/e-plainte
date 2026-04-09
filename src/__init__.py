@@ -1,9 +1,10 @@
 from fastapi import APIRouter
 
 from src.auth.routes import router as auth_router
-from src.admin.routes import router as admin_router
+from src.admin import admin_router as admin_router
 from src.users.routes import router as users_router
 from src.locations.routes import router as location_router
+from src.complaints.routes import router as complaint_router
 
 
 
@@ -14,4 +15,5 @@ router.include_router(auth_router, prefix="/auth", tags=["Auth"])
 router.include_router(admin_router, prefix="/admin")
 router.include_router(users_router, prefix="/users", tags=["Users"])
 router.include_router(location_router, prefix="/locations", tags=["Locations"])
+router.include_router(complaint_router, prefix="/complaints", tags=["Complaints"])
 

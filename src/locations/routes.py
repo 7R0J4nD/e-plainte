@@ -17,7 +17,7 @@ LocationCtrl = LocationController()
 
 
 
-@router.get("/hierarchy/", response_model=List[LocationTreeOut], status_code=status.HTTP_200_OK)
+@router.get("/hierarchy", response_model=List[LocationTreeOut], status_code=status.HTTP_200_OK)
 def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_db)):
     """
     Récupère la hiérarchie complète des localisations.
@@ -37,7 +37,7 @@ def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_d
         )from e
 
 
-@router.get("/{location_id}/children/", response_model=List[LocationOut], status_code=status.HTTP_200_OK)
+@router.get("/{location_id}/children", response_model=List[LocationOut], status_code=status.HTTP_200_OK)
 def get_location_children(location_id: int, db: Session = Depends(get_db)):
     """Récupère toutes les sous-localisations d'une location"""
     try:
