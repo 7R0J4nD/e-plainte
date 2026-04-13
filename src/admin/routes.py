@@ -5,10 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from core.database import get_db
 from utilities.dependencies import require_role
-from utilities.exceptions import (
-    UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceAlreadyExistsException,
-    RessourceNotFoundException, UnprocessableActionException
-)
+from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 
 #from src.users.controllers import UserController, RoleController
 
@@ -85,7 +82,7 @@ def update_organization(org_id: int, update_org: OrganizationUpdate, db: Session
         updated = OrganizationCtrl.update_organization(db, org_id, update_org)
         return updated
 
-    except RoleNotFoundException as e:
+    except RessourceNotFoundException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
 
     except Exception as e:
@@ -101,90 +98,4 @@ def delete_organization(org_id: int, db: Session = Depends(get_db)):
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to delete organization !") from e
-
-
-
-
-"""
-                ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS
-                  --- COMPLAINT CATEGORY ENDPOINTS ---
-"""
-
-@router.post("/complaints/categories", dependencies=[Depends(require_role(["ADMIN"]))], status_code=status.HTTP_201_CREATED, tags=["Admin Complaints"])
-def create_complaint_category(c_category: ComplaintCategoryCreate, db: Session = Depends(get_db)):
-    """Créer un nouveau type de catégorie de plainte."""
-
-    try:
-        return ComplaintCCtrl.create_category(db, c_category)
-
-    except RessourceAlreadyExistsException as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail=str(e)) from e
-
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create complaint category !") from e
-
-
-@router.get("/complaints/categories", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[ComplaintCategoryOut], tags=["Admin Complaints"])
-def list_complaint_categories(db: Session = Depends(get_db)):
-    """Récupérer la liste de tous les categories de plainte."""
-    try:
-        return ComplaintCCtrl.get_all_complaints_category(db=db)
-
-    except RessourceNotFoundException as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                            detail=f"Failed to retrieve complaint categories ! {str(e)}") from e
-
-
-@router.get("/complaints/categories/{complaint_cat_id}", response_model=ComplaintCategoryOut, tags=["Admin Complaints"])
-def get_complaint_category(complaint_cat_id: int, db: Session = Depends(get_db)):
-    """Récupérer la liste de tous les organes de gestion."""
-    try:
-        return ComplaintCCtrl.get_complaints_category(db=db, complaint_cat_id=complaint_cat_id)
-
-    except RessourceNotFoundException as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                            detail=f"Failed to retrieve complaint category ! {str(e)}") from e
-
-
-@router.patch("/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints"])
-def update_complaint_category(c_category: ComplaintCategoryUpdate, complaint_cat_id: int, db: Session = Depends(get_db)):
-    """Récupérer la liste de tous les organes de gestion."""
-    try:
-        return ComplaintCCtrl.update_category(db, c_category, complaint_cat_id)
-
-    except RessourceNotFoundException as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                            detail=f"Failed to update complaint category ! {str(e)}") from e
-
-
-# todo: verifier si children ne pas autoriser la suppression et renvoyer au hard suppression
-@router.delete("/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints"])
-def soft_delete_complaint_category(cat_complaint_id: int, db: Session = Depends(get_db)):
-    """Récupérer la liste de tous les organes de gestion."""
-    try:
-        return ComplaintCCtrl.delete_category(db, cat_complaint_id)
-
-    except RessourceNotFoundException as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                            detail=f"Failed to delete complaint category ! {str(e)}") from e
-
-# todo : hard delete
-"""
-@router.delete("/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints"])
-def hard_delete_complaint_category(db: Session = Depends(get_db)):
-    #Récupérer la liste de tous les organes de gestion.
-    return {'success': []}
-"""
 

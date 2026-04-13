@@ -7,6 +7,35 @@ from core.database import Base
 
 
 
+class AttachmentType(str, enum.Enum):
+    PREUVE = "PREUVE"
+    PV_SEANCE = "PV_SEANCE"
+    RAPPORT = "RAPPORT"
+    AUTRE = "AUTRE"
+
+
+class ComplaintStatus(str, enum.Enum):
+    PENDING = "PENDING"  # Reçue, non traitée
+    RECEIVED = "RECEIVED"  # En cours d'analyse
+    IN_PROGRESS = "IN_PROGRESS"  # En cours de résolution
+    RESOLVED = "RESOLVED"  # Résolue
+    REJECTED = "REJECTED"  # Rejetée/Invalide
+
+
+class ComplainantType(str, enum.Enum):
+    HUMAN = "HUMAN"  # Reçue, non traitée
+    ORGANIZATION = "ORGANIZATION"  # En cours d'analyse
+    ANONYMOUS = "ANONYMOUS"
+
+
+class CanalType(str, enum.Enum):
+    WEB = "WEB"  # Reçue, non traitée
+
+
+class FormatType(str, enum.Enum):
+    DIGITAL = "DIGITAL"  # Reçue, non traitée
+
+
 
 class ComplaintTimeline(Base):
     __tablename__ = "complaint_timeline"
@@ -41,6 +70,9 @@ class ComplaintAttachment(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     complaint_id = Column(Integer, ForeignKey("complaints.id"), nullable=False)
+
+    # Type de document pour savoir où l'afficher dans l'interface
+    attachment_type = Column(Enum(AttachmentType), nullable=False, default=AttachmentType.PREUVE)
 
     file_path = Column(String, nullable=False)  # Chemin vers le fichier
     file_type = Column(String, nullable=False)  # ex: image/jpeg, application/pdf
@@ -89,26 +121,13 @@ class ComplaintCategory(Base):
     complaints = relationship("Complaint", back_populates="subcategory")"""
 
 
-class ComplaintStatus(str, enum.Enum):
-    PENDING = "PENDING"  # Reçue, non traitée
-    RECEIVED = "RECEIVED"  # En cours d'analyse
-    IN_PROGRESS = "IN_PROGRESS"  # En cours de résolution
-    RESOLVED = "RESOLVED"  # Résolue
-    REJECTED = "REJECTED"  # Rejetée/Invalide
 
 
-class ComplainantType(str, enum.Enum):
-    HUMAN = "HUMAN"  # Reçue, non traitée
-    ORGANIZATION = "ORGANIZATION"  # En cours d'analyse
-    ANONYMOUS = "ANONYMOUS"
 
 
-class CanalType(str, enum.Enum):
-    WEB = "WEB"  # Reçue, non traitée
 
 
-class FormatType(str, enum.Enum):
-    DIGITAL = "DIGITAL"  # Reçue, non traitée
+
 
 
 
@@ -120,7 +139,11 @@ class Complaint(Base):
     title = Column(String, nullable=False)
     description = Column(Text, nullable=False)
     is_anonymous = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime, server_default=func.now())
+
+    # todo :
+    #is_writing_by_owner = Column(Boolean, default=False, nullable=False)
+    #writer_id = Column(Integer, ForeignKey("staff.id"))
+
     complainant_type = Column(Enum(ComplainantType), default=ComplainantType.ANONYMOUS)
     canal = Column(Enum(CanalType), default=CanalType.WEB)
     format = Column(Enum(FormatType), default=FormatType.DIGITAL)
@@ -145,11 +168,52 @@ class Complaint(Base):
 
     # Relations
     citizen = relationship("User", foreign_keys=[citizen_id])
+    # todo:
+    #staff = relationship("Staff", foreign_keys=[writer_id])
     location = relationship("Location", back_populates="complaints")
     category = relationship("ComplaintCategory")
     organization = relationship("Organization")
+    follow_up = relationship("ComplaintFollowUp", back_populates="complaint", uselist=False)
     timeline = relationship("ComplaintTimeline", back_populates="complaint", cascade="all, delete-orphan")
 
     # Pour le futur : Photos/Pièces jointes
     attachments = relationship("ComplaintAttachment", back_populates="complaint", cascade="all, delete-orphan")
+
+
+
+
+
+class ComplaintFollowUp(Base):
+    __tablename__ = "complaint_follow_ups"
+
+    id = Column(Integer, primary_key=True, index=True)
+    complaint_id = Column(Integer, ForeignKey("complaints.id"), unique=True)
+
+    # --- Phase d'Instruction ---
+    date_demande_info = Column(DateTime, nullable=True)
+    date_reception_info = Column(DateTime, nullable=True)
+    info_complementaire_requise = Column(Text, nullable=True)
+
+    # --- Phase de Conciliation (Niveau 1) ---
+    date_seance_conciliation = Column(DateTime, nullable=True)
+    lieu_seance = Column(String, nullable=True)
+    # pv_seance est retiré -> sera un Attachment de type PV_SEANCE
+    resolution_trouvee = Column(Text, nullable=True)
+
+    # --- Phase d'Escalade (Niveau 2) ---
+    assignation_niveau_superieur = Column(String, nullable=True)
+    date_seance2 = Column(DateTime, nullable=True)
+    lieu_seance2 = Column(String, nullable=True)
+    resolution_niveau_superieur = Column(Text, nullable=True)
+
+    # --- Clôture & Satisfaction ---
+    synthese_resolution = Column(Text, nullable=True)
+    satisfaction_plaignant = Column(String, nullable=True)
+    date_cloture = Column(DateTime, nullable=True)
+    delais_resolution = Column(String, nullable=True)
+    observations_finales = Column(Text, nullable=True)
+
+    complaint = relationship("Complaint", back_populates="follow_up")
+
+
 

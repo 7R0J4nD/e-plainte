@@ -1,14 +1,14 @@
-import datetime
-import uuid
+
+from datetime import datetime
 from typing import Optional, Any
 
-from fastapi import UploadFile
+from fastapi import UploadFile, HTTPException
 from sqlalchemy.orm import Session
 
 from core.storage import save_upload_file
 from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
 
-from .models import Complaint, ComplaintStatus, ComplaintCategory, ComplaintAttachment, ComplaintTimeline
+from .models import Complaint, ComplaintStatus, ComplaintCategory, ComplaintAttachment, ComplaintTimeline, ComplaintFollowUp, AttachmentType
 from src.organizations.controllers import OrganizationController
 from .schemas import ComplaintAuthCreate, ComplaintCategoryCreate, ComplaintCategoryUpdate, TimelineCreate
 
@@ -91,9 +91,33 @@ class ComplaintCategoryController:
 class ComplaintController:
     @staticmethod
     def generate_reference(db: Session):
-        year = datetime.datetime.now().year
+        year = datetime.now().year
         count = db.query(Complaint).count()
         return f"CP-{year}-{count + 1:04d}"
+
+    @staticmethod
+    def get_complaint_by_reference(db: Session, reference: str):
+        # 1. Vérifier si la plainte existe et appartient à l'utilisateur (ou au staff)
+        complaint = db.query(Complaint).filter(Complaint.reference == reference).first()
+        if not complaint:
+            raise RessourceNotFoundException("Complaint not found référence invalide.")
+
+        """
+        return {
+        "reference": complaint.reference,
+        "status": complaint.status,
+        "created_at": complaint.created_at,
+        "follow_up": complaint.follow_up,  # Contient les dates de séances et résolutions
+        "documents": [doc for doc in complaint.attachments if doc.attachment_type != "INTERNAL"]
+    }
+        """
+
+        return complaint
+
+    @staticmethod
+    def get_complaints(db: Session):
+        complaints = db.query(Complaint).all()
+        return complaints
 
     @staticmethod
     def create_complaint(db: Session, data: Any, citizen_id: str = None, **extra_info):
@@ -150,13 +174,27 @@ class ComplaintController:
 
 
 
-class MediaController:
+class AttachmentController:
     @staticmethod
-    def add_attachment(db: Session, complaint_id: int, file: UploadFile):
+    def add_attachment(db: Session, reference: str, file: UploadFile, doc_type: AttachmentType):
+
+        complaint = ComplaintController.get_complaint_by_reference(db, reference)
+
+        # Sécurité simple : Seul l'auteur ou le staff à qui est attribuée la plainte peut ajouter des pièces jointes
+        # todo : and current_user.role_code != "AGENT" verification de l'agent
+
+        # if complaint.citizen_id != current_user.id :
+            #raise HTTPException(status_code=403, detail="Not authorized")
+
+        # 2. Vérifier le format (Optionnel)
+        if not file.content_type.startswith("image/") and file.content_type != "application/pdf":
+            raise HTTPException(status_code=400, detail="Only images and PDFs are allowed")
+
         file_path = save_upload_file(file)
 
         db_attachment = ComplaintAttachment(
-            complaint_id=complaint_id,
+            complaint_id=complaint.complaint_id,
+            attachment_type=doc_type,
             file_path=file_path,
             file_type=file.content_type,
             file_name=file.filename
@@ -165,3 +203,42 @@ class MediaController:
         db.commit()
         db.refresh(db_attachment)
         return db_attachment
+
+
+
+
+
+class FollowUpController:
+    @staticmethod
+    def update_follow_up(db: Session, reference: str, data: dict):
+        """
+        Met à jour le dossier de suivi et synchronise le statut de la plainte.
+        """
+        complaint = db.query(Complaint).filter(Complaint.reference == reference).first()
+        if not complaint:
+            raise HTTPException(status_code=404, detail="Complaint non existant")
+
+        follow_up = db.query(ComplaintFollowUp).filter(ComplaintFollowUp.complaint_id == complaint.id).first()
+
+        # Si le dossier de suivi n'existe pas encore pour cette plainte, on le crée
+        if not follow_up:
+            follow_up = ComplaintFollowUp(complaint_id=complaint.id)
+            db.add(follow_up)
+
+        # Mise à jour dynamique des champs fournis
+        for key, value in data.items():
+            setattr(follow_up, key, value)
+
+        # --- Logique de synchronisation de statut ---
+        complaint = db.query(Complaint).filter(Complaint.id == complaint.id).first()
+
+        if follow_up.date_cloture:
+            complaint.status = "RESOLVED"
+        elif follow_up.date_seance_conciliation or follow_up.info_complementaire_requise:
+            complaint.status = "IN_PROGRESS"
+        elif follow_up.assignation_niveau_superieur:
+            complaint.status = "ESCALATED"
+
+        db.commit()
+        db.refresh(follow_up)
+        return follow_up

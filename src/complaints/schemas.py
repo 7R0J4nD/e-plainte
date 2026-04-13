@@ -31,6 +31,20 @@ class ComplaintCategoryOut(BaseModel):
 
 
 
+"""
+        --- COMPLAINTS FOLLOW UP SCHEMAS ---
+"""
+class FollowUpUpdate(BaseModel):
+    date_demande_info: Optional[datetime] = None
+    info_complementaire_requise: Optional[str] = None
+    date_seance_conciliation: Optional[datetime] = None
+    lieu_seance: Optional[str] = None
+    pv_seance: Optional[str] = None
+    resolution_trouvee: Optional[str] = None
+    assignation_niveau_superieur: Optional[str] = None
+    synthese_resolution: Optional[str] = None
+    satisfaction_plaignant: Optional[str] = None
+    date_cloture: Optional[datetime] = None
 
 
 
@@ -45,7 +59,6 @@ class ComplaintBase(BaseModel):
     canal: CanalType
     complainant_type: ComplainantType
     format: FormatType
-
 
 
 # Schéma pour Plainte Anonyme
@@ -65,6 +78,7 @@ class ComplaintOut(BaseModel):
     reference: str
     title: str
     status: ComplaintStatus
+    follow_up: Optional[FollowUpUpdate] = None
     #priority: str
     created_at: datetime
 
@@ -72,6 +86,10 @@ class ComplaintOut(BaseModel):
         from_attributes = True
 
 
+
+"""
+        --- COMPLAINTS ATTACHMENT SCHEMAS ---
+"""
 class AttachmentOut(BaseModel):
     id: int
     file_name: str
@@ -105,6 +123,3 @@ class TimelineOut(BaseModel):
     class Config:
         from_attributes = True
 
-
-
-#ComplaintAnonymousCreate.model_rebuild()

@@ -76,8 +76,8 @@ async def read_user(db: Session = Depends(get_db), user_id: str = None):
             raise RessourceNotFoundException
         return user
 
-    except RessourceNotFoundException as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+    except RessourceNotFoundException as rnf:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(rnf)) from rnf
 
     except Exception as e:
         raise HTTPException(
@@ -104,8 +104,8 @@ async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
     try:
         return UserCtrl.retrieve_user_role(db, user_id)
 
-    except RessourceNotFoundException as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+    except RessourceNotFoundException as rnf:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(rnf)) from rnf
 
     except Exception as e:
         raise HTTPException(
@@ -138,8 +138,8 @@ async def update_user_role(
         user = RoleCtrl.update_users_role(db, new_role_code.role, user_id)
         return user
 
-    except UserNotFoundException as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=str(e)) from e
+    except UserNotFoundException as unf:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=str(unf)) from unf
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update user's role !") from e
@@ -222,8 +222,8 @@ async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
         role = RoleCtrl.create_role(db, new_role)
         return role
 
-    except RoleAlreadyExistsException as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail=str(e)) from e
+    except RoleAlreadyExistsException as rae:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail=str(rae)) from rae
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create role !") from e
@@ -276,8 +276,8 @@ async def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_
         updated = RoleCtrl.update_role(db, code, role_in)
         return updated
 
-    except RoleNotFoundException as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(e)) from e
+    except RoleNotFoundException as rnf:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(rnf)) from rnf
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update role !") from e

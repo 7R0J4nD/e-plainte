@@ -36,15 +36,26 @@ LocationTCtrl = LocationTypeController()
     status_code=status.HTTP_201_CREATED, tags=["Admin Locations Types"]
 )
 def create_location_type(data: LocationTypeCreate, db: Session = Depends(get_db)):
-    """Crée un nouveau type de localisation (Région, Préfecture, etc.)"""
+    """
+            Admin can create location type.\n
+
+            Args:
+                db (Session): Session object for the database.
+                data (LocationTypeCreate): New location type.\n
+            Returns:
+                location (LocationTypeOut): location object.\n
+            Raises:
+                RessourceAlreadyExistsException: Location type already exist.
+                Exception: All other exception.
+    """
     try:
         return LocationTypeController.create(db, data)
 
-    except RessourceAlreadyExistsException as e:
+    except RessourceAlreadyExistsException as rae:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=str(e),
-        ) from e
+            detail=str(rae),
+        ) from rae
 
     except Exception as e:
         raise HTTPException(
