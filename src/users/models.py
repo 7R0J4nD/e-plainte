@@ -14,7 +14,9 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 
-
+"""
+                ROLES AND PERMISSIONS MODELS
+"""
 # Table d'association Role-Permission
 role_permission = Table(
     "role_permission",
@@ -38,11 +40,6 @@ class Permission(Base):
     roles = relationship("Role", secondary=role_permission, back_populates="permissions")
 
 
-
-
-#
-#   USER'S ROLE MODEL
-#
 class Role(Base):
     __tablename__ = "roles"
 
@@ -58,9 +55,9 @@ class Role(Base):
     permissions = relationship("Permission", secondary=role_permission, back_populates="roles")
 
 
-#
-#   USER'S MODEL
-#
+"""
+                USER'S MODELS
+"""
 class User(Base):
     __tablename__ = "users"
 
@@ -97,9 +94,9 @@ class User(Base):
 #   STAFF MODEL AND DEPENDENCY
 #
 class StaffStatus(enum.Enum):
-    active = "Active"
-    inactive = "Inactive"
-    on_leave = "On leave"
+    ACTIVE = "ACTIVE"
+    INACTIVE = "INACTIVE"
+    ON_LEAVE = "ON_LEAVE"
 
 
 class Staff(Base):
@@ -108,7 +105,7 @@ class Staff(Base):
     id = Column(Integer, primary_key=True, index=True)
     hiring_date = Column(DateTime(timezone=True), server_default=func.now())
     leaving_date = Column(DateTime(timezone=True), server_default=func.now())
-    status = Column(Enum(StaffStatus), default=StaffStatus.active, nullable=False)  # e.g., 'ACTIVE', 'ON_LEAVE'
+    status = Column(Enum(StaffStatus), default=StaffStatus.ACTIVE, nullable=False)  # e.g., 'ACTIVE', 'ON_LEAVE'
 
     location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
     user_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)

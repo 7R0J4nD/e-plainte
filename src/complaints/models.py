@@ -1,3 +1,5 @@
+import phonenumbers
+
 from sqlalchemy import Column, String, ForeignKey, Integer, Text, DateTime, Enum, func, Boolean
 from sqlalchemy.orm import relationship, validates
 import enum
@@ -7,10 +9,23 @@ from core.database import Base
 
 
 
+
+
+class ComplainantSex(str, enum.Enum):
+    FEMALE = "FEMALE"
+    MALE = "MALE"
+    OTHER = "OTHER"
+
+
+class ComplainantAge(str, enum.Enum):
+    LESS_THAN = "LESS_THAN_35"
+    MORE_THAN = "MORE_THAN_35"
+
+
 class AttachmentType(str, enum.Enum):
-    PREUVE = "PREUVE"
-    PV_SEANCE = "PV_SEANCE"
-    RAPPORT = "RAPPORT"
+    PREUVE = "PREUVE"   # TODO :
+    PV_SEANCE = "PV_SEANCE" # TODO:
+    REPORT = "REPORT"
     AUTRE = "AUTRE"
 
 
@@ -19,6 +34,7 @@ class ComplaintStatus(str, enum.Enum):
     RECEIVED = "RECEIVED"  # En cours d'analyse
     IN_PROGRESS = "IN_PROGRESS"  # En cours de résolution
     RESOLVED = "RESOLVED"  # Résolue
+    CLOSED = "CLOSED"
     REJECTED = "REJECTED"  # Rejetée/Invalide
 
 
@@ -125,26 +141,29 @@ class ComplaintCategory(Base):
 
 
 
-
-
-
-
-
-
 class Complaint(Base):
     __tablename__ = "complaints"
 
     id = Column(Integer, primary_key=True, index=True)
     reference = Column(String, unique=True, index=True)  # ex: CP-2024-001
-    title = Column(String, nullable=False)
+    complaint_reason = Column(String(150), nullable=False)
     description = Column(Text, nullable=False)
     is_anonymous = Column(Boolean, default=False, nullable=False)
 
-    # todo :
-    #is_writing_by_owner = Column(Boolean, default=False, nullable=False)
-    #writer_id = Column(Integer, ForeignKey("staff.id"))
+    complainant_first_name = Column(String(50), nullable=True)
+    complainant_last_name = Column(String(30), nullable=True)
+    complainant_email = Column(String(50), nullable=True)
+    complainant_phone_number = Column(String(20), nullable=True)
 
+    complainant_sex = Column(Enum(ComplainantSex), nullable=True)
+    complainant_age = Column(Enum(ComplainantAge), nullable=True)
     complainant_type = Column(Enum(ComplainantType), default=ComplainantType.ANONYMOUS)
+
+    # todo :
+    is_send_by_owner = Column(Boolean, default=True, nullable=False)
+    # Si la plainte est envoyé par un membre du staff
+    staff_writer_id = Column(String, ForeignKey("users.id"))
+
     canal = Column(Enum(CanalType), default=CanalType.WEB)
     format = Column(Enum(FormatType), default=FormatType.DIGITAL)
 
@@ -152,8 +171,7 @@ class Complaint(Base):
     status = Column(Enum(ComplaintStatus), default=ComplaintStatus.PENDING)
     priority = Column(String, default="MEDIUM")  # LOW, MEDIUM, HIGH, URGENT
 
-    # Liaisons Utilisateur & Géo
-    citizen_id = Column(String, ForeignKey("users.id"))
+    # Liaisons Géo
     # Où ? (Pointe vers le niveau le plus bas de l'arbre Location choisi par l'user)
     location_id = Column(Integer, ForeignKey("locations.id"), nullable=False)
     # Quoi ? (Classification)
@@ -167,9 +185,9 @@ class Complaint(Base):
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     # Relations
-    citizen = relationship("User", foreign_keys=[citizen_id])
     # todo:
-    #staff = relationship("Staff", foreign_keys=[writer_id])
+    staff = relationship("User", foreign_keys=[staff_writer_id])
+
     location = relationship("Location", back_populates="complaints")
     category = relationship("ComplaintCategory")
     organization = relationship("Organization")
@@ -178,6 +196,31 @@ class Complaint(Base):
 
     # Pour le futur : Photos/Pièces jointes
     attachments = relationship("ComplaintAttachment", back_populates="complaint", cascade="all, delete-orphan")
+
+    @validates('complainant_last_name')
+    def force_upper(self, key, value):
+        return value.upper() if value else None
+
+    # 2. Formatage automatique du téléphone
+    @validates('complainant_phone_number')
+    def validate_phone(self, key, value):
+        if not value:
+            return None
+
+        try:
+            # On tente de parser le numéro (le '+' doit être présent si envoyé par l'API)
+            parsed_number = phonenumbers.parse(value, None)
+            if not phonenumbers.is_valid_number(parsed_number):
+                raise ValueError("Numéro de téléphone invalide")
+
+            # On stocke toujours au format international strict (+22890...)
+            return phonenumbers.format_number(
+                parsed_number,
+                phonenumbers.PhoneNumberFormat.E164
+            )
+        except Exception:
+            # Si le format est illisible, on lève une erreur
+            raise ValueError(f"Le format du numéro '{value}' est incorrect.")
 
 
 

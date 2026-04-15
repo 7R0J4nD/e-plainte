@@ -1,8 +1,10 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List, Literal
+from typing import Optional, List, Literal, Union
 from datetime import datetime
 
-from .models import ComplaintStatus, ComplainantType, CanalType, FormatType
+from pydantic_extra_types.phone_numbers import PhoneNumber
+from pydantic import BaseModel, Field, EmailStr, field_validator, ValidationInfo
+
+from .models import ComplaintStatus, ComplainantType, CanalType, FormatType, ComplainantSex, ComplainantAge
 
 
 
@@ -52,7 +54,7 @@ class FollowUpUpdate(BaseModel):
         --- COMPLAINTS SCHEMAS ---
 """
 class ComplaintBase(BaseModel):
-    title: str
+    complaint_reason: str
     description: str
     location_id: int
     category_id: int
@@ -69,15 +71,46 @@ class ComplaintAnonymousCreate(ComplaintBase):
 
 
 # Schéma pour Utilisateur Connecté
-class ComplaintAuthCreate(ComplaintBase):
+class ComplaintCreate(ComplaintBase):
     is_anonymous: bool = False
+    complainant_first_name: str
+    complainant_last_name: str
+    complainant_email: EmailStr
+    country_code: str
+    complainant_phone_number: PhoneNumber
+    complainant_sex: ComplainantSex
+    complainant_age: ComplainantAge
+
+
+    @field_validator("complainant_phone_number", mode="before")
+    @classmethod
+    def assemble_phone(cls, v: str, info: ValidationInfo):
+        # On récupère le code pays envoyé
+        code = info.data.get("country_code", "")
+        # On fusionne pour l'envoyer au modèle SQLAlchemy
+        full_path = f"{code}{v}".replace(" ", "").replace("-", "")
+        return full_path
+
+
+ComplaintInput = Union[ComplaintCreate, ComplaintAnonymousCreate]
 
 
 class ComplaintOut(BaseModel):
     id: int
     reference: str
-    title: str
+    complaint_reason: str
     status: ComplaintStatus
+    description: str
+    complainant_first_name: str
+    complainant_last_name: str
+    complainant_email: EmailStr
+    complainant_phone_number: PhoneNumber
+    complainant_sex: str
+    complainant_age: str
+    complainant_type: str
+    canal: str
+    format: str
+    status: str
     follow_up: Optional[FollowUpUpdate] = None
     #priority: str
     created_at: datetime

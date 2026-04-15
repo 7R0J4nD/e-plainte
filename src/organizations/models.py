@@ -2,7 +2,6 @@ from sqlalchemy import Column, String, ForeignKey, Integer, Text
 from sqlalchemy.orm import relationship
 from core.database import Base
 
-from src.complaints.models import ComplaintCategory
 
 
 

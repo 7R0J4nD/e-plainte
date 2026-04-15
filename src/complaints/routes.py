@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from src.auth.controllers import AuthController
 from src.complaints.controllers import ComplaintController, AttachmentController, FollowUpController, ComplaintCategoryController
-from src.complaints.schemas import ComplaintAuthCreate, ComplaintOut, TimelineCreate, TimelineOut, ComplaintAnonymousCreate, FollowUpUpdate, ComplaintCategoryOut
+from src.complaints.schemas import ComplaintOut, ComplaintInput, TimelineCreate, TimelineOut, ComplaintAnonymousCreate, FollowUpUpdate, ComplaintCategoryOut
 from src.complaints.models import AttachmentType
 from utilities.exceptions import RessourceNotFoundException
 
@@ -51,27 +51,35 @@ def get_complaint_category(complaint_cat_id: int, db: Session = Depends(get_db))
 
 @router.post("/public", response_model=ComplaintOut, status_code=status.HTTP_201_CREATED, description="")
 def create_public_complaint(
-    data: ComplaintAnonymousCreate,
+    data: ComplaintInput,
     db: Session = Depends(get_db)
 ):
     """Dépot libre sans compte utilisateur."""
-    return ComplaintController.create_complaint(db, data, citizen_id=None)
+    try:
+        return ComplaintController.create_complaint(db, data, staff_writer_id=None)
+
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve)) from ve
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Failed to create complaint ! {str(e)}") from e
 
 
-# --- ROUTE 2 : CONNECTÉ (Sécurisée) ---
+"""# --- ROUTE 2 : CONNECTÉ (Sécurisée) ---
 @router.post("/me", response_model=ComplaintOut, status_code=status.HTTP_201_CREATED, description="")
 def create_auth_complaint(
     data: ComplaintAuthCreate,
     db: Session = Depends(get_db),
     current_user = Depends(AuthCtrl.get_current_user)
 ):
-    """Dépot via un compte citoyen (données pré-remplies)."""
+    #Dépot via un compte citoyen (données pré-remplies).
     # On injecte les infos de l'utilisateur connecté
     return ComplaintCtrl.create_complaint(
         db,
         data,
         citizen_id=current_user.id
-    )
+    )"""
 
 
 @router.get("/track/{reference}", response_model=ComplaintOut, status_code=status.HTTP_200_OK)

@@ -32,3 +32,24 @@ class OrganizationOut(OrganizationBase):
 
     class Config:
         from_attributes = True
+
+
+
+
+class OrganizationCompetenceBase(BaseModel):
+    organization_id: int
+    category_id: int
+    location_id: Optional[int] = None # Si None = Compétence Nationale
+
+class OrganizationCompetenceCreate(OrganizationCompetenceBase):
+    pass
+
+class OrganizationCompetenceOut(OrganizationCompetenceBase):
+    id: int
+    # On pourra ajouter les noms pour le front-end
+    organization_name: Optional[str] = None
+    category_name: Optional[str] = None
+    location_name: Optional[str] = None
+
+    class Config:
+        from_attributes = True

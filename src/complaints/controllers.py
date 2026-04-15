@@ -1,4 +1,5 @@
 
+import uuid
 from datetime import datetime
 from typing import Optional, Any
 
@@ -10,7 +11,7 @@ from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFo
 
 from .models import Complaint, ComplaintStatus, ComplaintCategory, ComplaintAttachment, ComplaintTimeline, ComplaintFollowUp, AttachmentType
 from src.organizations.controllers import OrganizationController
-from .schemas import ComplaintAuthCreate, ComplaintCategoryCreate, ComplaintCategoryUpdate, TimelineCreate
+from .schemas import ComplaintCategoryCreate, ComplaintCategoryUpdate, TimelineCreate
 
 from src.organizations.models import Organization
 
@@ -93,7 +94,8 @@ class ComplaintController:
     def generate_reference(db: Session):
         year = datetime.now().year
         count = db.query(Complaint).count()
-        return f"CP-{year}-{count + 1:04d}"
+        #return f"CP-{year}-{count + 1:04d}"
+        return f"CP-{year}-{str(uuid.uuid4())}"
 
     @staticmethod
     def get_complaint_by_reference(db: Session, reference: str):
@@ -120,7 +122,7 @@ class ComplaintController:
         return complaints
 
     @staticmethod
-    def create_complaint(db: Session, data: Any, citizen_id: str = None, **extra_info):
+    def create_complaint(db: Session, data: Any, staff_writer_id: str = None):
         ref = ComplaintController.generate_reference(db)
 
         # --- ASSIGNATION AUTOMATIQUE ---
@@ -130,10 +132,9 @@ class ComplaintController:
 
         db_complaint = Complaint(
             reference=ref,
-            citizen_id=citizen_id,
+            staff_writer_id=staff_writer_id,
             organization_id=org_id,
-            **data.model_dump(),
-            **extra_info  # Injecte email/nom si connecté
+            **data.model_dump(exclude={"country_code"})
         )
 
         db.add(db_complaint)

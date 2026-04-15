@@ -13,8 +13,8 @@ from src.auth.controllers import AuthController
 
 
 
-from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate
-from src.organizations.controllers import OrganizationController
+from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate, OrganizationCompetenceOut, OrganizationCompetenceCreate
+from src.organizations.controllers import OrganizationController, CompetenceController
 
 from src.complaints.controllers import ComplaintCategoryController, ComplaintController
 from src.complaints.schemas import ComplaintCategoryCreate, ComplaintCategoryOut, ComplaintCategoryUpdate
@@ -27,7 +27,6 @@ router = APIRouter()
 AuthCtrl = AuthController()
 OrganizationCtrl = OrganizationController()
 ComplaintCCtrl = ComplaintCategoryController()
-
 
 
 
@@ -58,6 +57,32 @@ def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db
 def list_organizations(db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
     return OrganizationController.get_all(db)
+
+
+@router.post("/organizations/competences", response_model=OrganizationCompetenceOut, tags=["Admin Organizations Competences"])
+def create_competence_rule(
+    data: OrganizationCompetenceCreate,
+    db: Session = Depends(get_db)
+):
+    """
+    Définit quelle organisation gère quel type de plainte dans quelle zone.
+    """
+    return CompetenceController.assign_competence(db, data)
+
+
+@router.get("/organizations/competences", response_model=List[OrganizationCompetenceOut], tags=["Admin Organizations Competences"])
+def list_competence_rules(db: Session = Depends(get_db)):
+    return CompetenceController.get_all_competences(db)
+
+
+@router.delete("/organizations/competences/{competence_id}", status_code=204, tags=["Admin Organizations Competences"])
+def remove_competence_rule(
+    competence_id: int,
+    db: Session = Depends(get_db)
+):
+    if not CompetenceController.delete_competence(db, competence_id):
+        raise HTTPException(status_code=404, detail="Règle de compétence non trouvée")
+    return None
 
 
 @router.get("/organizations/{org_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=OrganizationOut, tags=["Admin Organizations"])
@@ -98,4 +123,14 @@ def delete_organization(org_id: int, db: Session = Depends(get_db)):
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to delete organization !") from e
+
+
+
+
+
+
+
+
+
+
 

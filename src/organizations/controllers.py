@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from src.locations.models import Location
 from .models import Organization, OrganizationCompetence
-from .schemas import OrganizationCreate, OrganizationUpdate
+from .schemas import OrganizationCreate, OrganizationUpdate, OrganizationCompetenceCreate
 from utilities.exceptions import RessourceNotFoundException, RessourceAlreadyExistsException
 
 
@@ -137,3 +137,44 @@ class OrganizationController:
             db.commit()
             return True
         return False
+
+
+
+
+
+class CompetenceController:
+    @staticmethod
+    def assign_competence(db: Session, data: OrganizationCompetenceCreate):
+        # Vérifier si la règle existe déjà pour éviter les doublons
+        existing = db.query(OrganizationCompetence).filter(
+            OrganizationCompetence.organization_id == data.organization_id,
+            OrganizationCompetence.category_id == data.category_id,
+            OrganizationCompetence.location_id == data.location_id
+        ).first()
+
+        if existing:
+            return existing
+
+        new_rule = OrganizationCompetence(**data.model_dump())
+        db.add(new_rule)
+        db.commit()
+        db.refresh(new_rule)
+
+        new_rule.organization_name = new_rule.organization.name
+        new_rule.category_name = new_rule.category.name
+        new_rule.location_name = new_rule.location.name
+
+        return new_rule
+
+    @staticmethod
+    def get_all_competences(db: Session):
+        return db.query(OrganizationCompetence).all()
+
+    @staticmethod
+    def delete_competence(db: Session, competence_id: int):
+        rule = db.query(OrganizationCompetence).filter(OrganizationCompetence.id == competence_id).first()
+        if not rule:
+            return False
+        db.delete(rule)
+        db.commit()
+        return True
