@@ -1,6 +1,6 @@
 import phonenumbers
 
-from sqlalchemy import Column, String, ForeignKey, Integer, Text, DateTime, Enum, func, Boolean
+from sqlalchemy import Column, String, ForeignKey, Integer, Text, DateTime, Enum, func, Boolean, Interval
 from sqlalchemy.orm import relationship, validates
 import enum
 from core.database import Base
@@ -10,7 +10,9 @@ from core.database import Base
 
 
 
-
+"""
+    COMPLAINTS ENUM ATTRIBUTES
+"""
 class ComplainantSex(str, enum.Enum):
     FEMALE = "FEMALE"
     MALE = "MALE"
@@ -23,10 +25,10 @@ class ComplainantAge(str, enum.Enum):
 
 
 class AttachmentType(str, enum.Enum):
-    PREUVE = "PREUVE"   # TODO :
-    PV_SEANCE = "PV_SEANCE" # TODO:
-    REPORT = "REPORT"
-    AUTRE = "AUTRE"
+    COMPLAINT = "COMPLAINT"
+    EVIDENCE = "EVIDENCE"
+    SESSION_REPORT = "SESSION_REPORT"
+    OTHER = "OTHER"
 
 
 class ComplaintStatus(str, enum.Enum):
@@ -39,17 +41,19 @@ class ComplaintStatus(str, enum.Enum):
 
 
 class ComplainantType(str, enum.Enum):
-    HUMAN = "HUMAN"  # Reçue, non traitée
-    ORGANIZATION = "ORGANIZATION"  # En cours d'analyse
+    HUMAN = "HUMAN"
+    ORGANIZATION = "ORGANIZATION"
     ANONYMOUS = "ANONYMOUS"
 
 
 class CanalType(str, enum.Enum):
-    WEB = "WEB"  # Reçue, non traitée
+    WEB = "WEB"
+    CALL = "CALL"
+    LETTER = "LETTER"
 
 
 class FormatType(str, enum.Enum):
-    DIGITAL = "DIGITAL"  # Reçue, non traitée
+    DIGITAL = "DIGITAL"
 
 
 
@@ -88,7 +92,7 @@ class ComplaintAttachment(Base):
     complaint_id = Column(Integer, ForeignKey("complaints.id"), nullable=False)
 
     # Type de document pour savoir où l'afficher dans l'interface
-    attachment_type = Column(Enum(AttachmentType), nullable=False, default=AttachmentType.PREUVE)
+    attachment_type = Column(Enum(AttachmentType), nullable=False, default=AttachmentType.EVIDENCE)
 
     file_path = Column(String, nullable=False)  # Chemin vers le fichier
     file_type = Column(String, nullable=False)  # ex: image/jpeg, application/pdf
@@ -167,7 +171,7 @@ class Complaint(Base):
     canal = Column(Enum(CanalType), default=CanalType.WEB)
     format = Column(Enum(FormatType), default=FormatType.DIGITAL)
 
-    # Statut et Priorité
+    # Status and Priority
     status = Column(Enum(ComplaintStatus), default=ComplaintStatus.PENDING)
     priority = Column(String, default="MEDIUM")  # LOW, MEDIUM, HIGH, URGENT
 
@@ -208,7 +212,7 @@ class Complaint(Base):
             return None
 
         try:
-            # On tente de parser le numéro (le '+' doit être présent si envoyé par l'API)
+            # On tente de parser le numéro (le '+' doit être présent si envoyé par l'API.)
             parsed_number = phonenumbers.parse(value, None)
             if not phonenumbers.is_valid_number(parsed_number):
                 raise ValueError("Numéro de téléphone invalide")
@@ -230,32 +234,36 @@ class ComplaintFollowUp(Base):
     __tablename__ = "complaint_follow_ups"
 
     id = Column(Integer, primary_key=True, index=True)
-    complaint_id = Column(Integer, ForeignKey("complaints.id"), unique=True)
+    description = Column(Text, nullable=False)
+
+    opening_date = Column(DateTime, nullable=True)
+    is_additional_info_required = Column(Boolean, default=False)
 
     # --- Phase d'Instruction ---
-    date_demande_info = Column(DateTime, nullable=True)
-    date_reception_info = Column(DateTime, nullable=True)
-    info_complementaire_requise = Column(Text, nullable=True)
+    additional_info_request_date = Column(DateTime, nullable=True)
+    additional_info_reception_date = Column(DateTime, nullable=True)
 
     # --- Phase de Conciliation (Niveau 1) ---
-    date_seance_conciliation = Column(DateTime, nullable=True)
-    lieu_seance = Column(String, nullable=True)
-    # pv_seance est retiré -> sera un Attachment de type PV_SEANCE
-    resolution_trouvee = Column(Text, nullable=True)
+    conciliation_session_date = Column(DateTime, nullable=True)
+    session_location = Column(String, nullable=True)
+    session_result = Column(Text, nullable=True)
 
     # --- Phase d'Escalade (Niveau 2) ---
-    assignation_niveau_superieur = Column(String, nullable=True)
-    date_seance2 = Column(DateTime, nullable=True)
-    lieu_seance2 = Column(String, nullable=True)
-    resolution_niveau_superieur = Column(Text, nullable=True)
+    is_higher_assignment_required = Column(Boolean, default=False)
+    higher_conciliation_session_date = Column(DateTime, nullable=True)
+    higher_session_location = Column(String, nullable=True)
+    higher_rsession_result = Column(Text, nullable=True)
 
     # --- Clôture & Satisfaction ---
-    synthese_resolution = Column(Text, nullable=True)
-    satisfaction_plaignant = Column(String, nullable=True)
-    date_cloture = Column(DateTime, nullable=True)
-    delais_resolution = Column(String, nullable=True)
-    observations_finales = Column(Text, nullable=True)
+    synthesis_result = Column(Text, nullable=True)
+    is_complainant_satisfied = Column(Boolean, default=False)
+    closing_date = Column(DateTime, nullable=True)
+    resolution_time = Column(Interval, nullable=True)
+    final_observation = Column(Text, nullable=True)
 
+    is_complaint_closed_by_complainant = Column(Boolean, default=False)
+
+    complaint_id = Column(Integer, ForeignKey("complaints.id"), unique=True)
     complaint = relationship("Complaint", back_populates="follow_up")
 
 

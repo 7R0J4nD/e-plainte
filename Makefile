@@ -64,7 +64,7 @@ status:
 	alembic history --verbose
 
 tree-project:
-	tree -I "migrations|alembic.ini|temp_code|__pycache__"
+	tree -I "migrations|alembic.ini|temp_code|__pycache__|ezreports.egg-info"
 
 docker-re-build:
 	docker compose up -d --build

@@ -1,6 +1,7 @@
 from pydantic import BaseModel, EmailStr, ConfigDict, Field
 from typing import Optional
 from datetime import datetime
+from .models import StaffStatus
 
 
 
@@ -42,7 +43,7 @@ class UserRoleUpdate(BaseModel):
 #
 class PromoteToStaff(BaseModel):
     organization_id: int
-    status: Optional[str] = "active"
+    status: StaffStatus
     hiring_date: Optional[datetime] = None
 
 
