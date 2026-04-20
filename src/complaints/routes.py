@@ -99,6 +99,22 @@ def track_complaint_public(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(ex))
 
 
+@router.post("/{reference}/closed", response_model=ComplaintOut, status_code=status.HTTP_200_OK)
+def close_complaint_by_citizen(
+        reference: str,
+        db: Session = Depends(get_db)
+):
+    """
+    Permet à un citoyen de cloturer sa plainte via la référence.
+    """
+    try:
+        return ComplaintCtrl.closed_complaint(db, reference)
+
+    except RessourceNotFoundException as rnf:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(rnf))
+    except Exception as ex:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(ex))
+
 
 @router.patch("/{reference}/follow-up", response_model=FollowUpUpdate)
 def update_complaint_status_and_followup(

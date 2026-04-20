@@ -49,7 +49,6 @@ class ComplainantType(str, enum.Enum):
 class CanalType(str, enum.Enum):
     WEB = "WEB"
     CALL = "CALL"
-    LETTER = "LETTER"
 
 
 class FormatType(str, enum.Enum):
@@ -57,6 +56,9 @@ class FormatType(str, enum.Enum):
 
 
 
+"""
+    COMPLAINT TIMELINE MODEL
+"""
 class ComplaintTimeline(Base):
     __tablename__ = "complaint_timeline"
 
@@ -85,11 +87,14 @@ class ComplaintTimeline(Base):
 
 
 
+"""
+    COMPLAINT ATTACHEMENT MODEL
+"""
 class ComplaintAttachment(Base):
     __tablename__ = "complaint_attachments"
 
     id = Column(Integer, primary_key=True, index=True)
-    complaint_id = Column(Integer, ForeignKey("complaints.id"), nullable=False)
+    description = Column(Text, nullable=False)
 
     # Type de document pour savoir où l'afficher dans l'interface
     attachment_type = Column(Enum(AttachmentType), nullable=False, default=AttachmentType.EVIDENCE)
@@ -101,6 +106,8 @@ class ComplaintAttachment(Base):
 
     created_at = Column(DateTime, server_default=func.now())
 
+    complaint_id = Column(Integer, ForeignKey("complaints.id"), nullable=False)
+
     complaint = relationship("Complaint", back_populates="attachments")
 
 
@@ -109,6 +116,9 @@ class ComplaintAttachment(Base):
 
 
 
+"""
+    COMPLAINT CATEGORY MODEL
+"""
 class ComplaintCategory(Base):
     __tablename__ = "complaint_categories"
     id = Column(Integer, primary_key=True, index=True)
@@ -142,9 +152,9 @@ class ComplaintCategory(Base):
 
 
 
-
-
-
+"""
+    COMPLAINT MODEL
+"""
 class Complaint(Base):
     __tablename__ = "complaints"
 
@@ -228,8 +238,9 @@ class Complaint(Base):
 
 
 
-
-
+"""
+    COMPLAINT FOLLOW UP MODEL
+"""
 class ComplaintFollowUp(Base):
     __tablename__ = "complaint_follow_ups"
 

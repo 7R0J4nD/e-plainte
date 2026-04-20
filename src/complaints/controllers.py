@@ -143,6 +143,22 @@ class ComplaintController:
         return db_complaint
 
     @staticmethod
+    def update_complaint(db: Session, reference: str):
+        complaint = ComplaintController.get_complaint_by_reference(db, reference)
+        pass
+
+    @staticmethod
+    def closed_complaint(db: Session, reference: str):
+        complaint = ComplaintController.get_complaint_by_reference(db, reference)
+        complaint.status = ComplaintStatus.CLOSED
+
+        # ----- ajout ---------
+
+        db.commit()
+        db.refresh(complaint)
+        return complaint
+
+    @staticmethod
     def add_timeline_entry(db: Session, complaint_id: int, user_id: str, data: TimelineCreate,
                            event_type: str = "COMMENT"):
         complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
@@ -171,6 +187,8 @@ class ComplaintController:
         db.commit()
         db.refresh(new_entry)
         return new_entry
+
+
 
 
 
