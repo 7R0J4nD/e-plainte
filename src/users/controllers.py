@@ -4,9 +4,13 @@ from sqlalchemy.orm import Session
 
 from pydantic import EmailStr
 
-from utilities.exceptions import UserAlreadyExistsException, RoleAlreadyExistsException, RoleNotFoundException, \
-    UserNotFoundException
-from src.users.models import User, Role, Staff
+from utilities.exceptions import (
+    UserAlreadyExistsException, RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException
+)
+
+from core.models.permission import Role
+
+from src.users.models import User, Staff
 from src.users.schemas import UserCreate, UserUpdateProfile, RoleCreate, RoleUpdate, PromoteToStaff
 
 

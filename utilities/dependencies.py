@@ -1,6 +1,21 @@
+
+from typing import List, Optional
+
 from fastapi import Depends, HTTPException, status
+from jose import jwt, JWTError
+
+from sqlalchemy.orm import Session
+
+from core.config import settings
+from core.database import get_db
+from core.models.permission import Permission
+
 from src.auth.controllers import AuthController
 from src.users.models import User, Role
+
+
+# core/dependencies.py
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 
 
@@ -15,3 +30,100 @@ def require_role(required_roles: list[Role]):
             )
         return current_user
     return role_checker
+
+
+
+
+security = HTTPBearer()
+
+
+async def get_current_user(
+        credentials: HTTPAuthorizationCredentials = Depends(security),
+        db: Session = Depends(get_db)
+) -> User:
+    """Récupère l'utilisateur courant à partir du token JWT"""
+    token = credentials.credentials
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        user_id: str = payload.get("sub")
+        token_version: int = payload.get("token_version", 0)
+
+        if user_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token"
+            )
+
+        user = db.query(User).filter(User.id == user_id).first()
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found"
+            )
+
+        # Vérifier la version du token (invalidation)
+        if user.token_version != token_version:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token revoked"
+            )
+
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Inactive user"
+            )
+
+        return user
+
+    except JWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token"
+        )
+
+
+def get_user_permissions(user: User, db: Session) -> List[str]:
+    """Récupère toutes les permissions d'un utilisateur"""
+    if not user.role:
+        return []
+
+    return [p.code for p in user.role.permissions]
+
+
+def require_permissions(required_permissions: List[str]):
+    """
+    Décorateur pour vérifier les permissions requises
+
+    Usage:
+        @require_permissions([Permissions.USER_CREATE, Permissions.USER_MANAGE])
+        async def create_user(...):
+            ...
+    """
+
+    async def permission_dependency(
+            current_user: User = Depends(get_current_user),
+            db: Session = Depends(get_db)
+    ):
+        # Récupérer les permissions de l'utilisateur
+        user_permissions = get_user_permissions(current_user, db)
+
+        # Vérifier si l'utilisateur a toutes les permissions requises
+        missing_permissions = [p for p in required_permissions if p not in user_permissions]
+
+        if missing_permissions:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Missing permissions: {', '.join(missing_permissions)}"
+            )
+
+        return current_user
+
+    return permission_dependency
+
+
+# Version simplifiée pour une seule permission
+def require_permission(permission: str):
+    """Vérifie une seule permission"""
+    return require_permissions([permission])

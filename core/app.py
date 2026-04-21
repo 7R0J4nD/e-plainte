@@ -7,8 +7,13 @@ from fastapi import FastAPI
 from seeders.seed_admin import seed_roles, seed_admin_user
 from seeders.seed_locations import seed_togo_locations
 from src import router as main_route
+
+from utilities.dependencies import get_current_user
+
+from core.middleware.permission_logging import PermissionLoggingMiddleware
+from core.services.permission_service import PermissionService
 from core.config import settings
-from core.database import engine, Base, SessionLocal
+from core.database import engine, Base, SessionLocal, get_db
 from core.extensions import configure_cors
 
 
@@ -76,6 +81,14 @@ def create_app() -> FastAPI:
 
     # Configuration des extensions (CORS, Middlewares, etc.)
     configure_cors(app)
+    # Ajouter le middleware
+    app.add_middleware(PermissionLoggingMiddleware)
+
+    @app.on_event("startup")
+    async def startup_event():
+        # Initialiser les permissions au démarrage
+        db = next(get_db())
+        PermissionService.init_default_permissions(db)
 
     # --- Root Endpoint ---
     @app.get("/api/v1", response_model=dict, tags=["Health"])

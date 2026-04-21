@@ -24,17 +24,17 @@ OtpCtrl = OTPController()
 @router.post("/register/otp/send")
 async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
     """
-        Generates and sends an OTP by email for the creation of a new account.
+        Generates and sends an OTP by email for the creation of a new account. \n
 
-        Args:
-            payload (OTPRequest): OTPRequest payload for the new account.
-            db (Session): Session object for the database.
-        Returns:
-            Text-mail: An OTP sent email.
-        Raises:
-            UserAlreadyExistsException: Email already registered.
-            TooManyRequestException: Too many requests sent.
-            Exception: An error occurred while creating an account.
+        Args: \n
+            payload (OTPRequest): OTPRequest payload for the new account. \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            Text-mail: An OTP sent email. \n
+        Raises: \n
+            UserAlreadyExistsException: Email already registered. \n
+            TooManyRequestException: Too many requests sent. \n
+            Exception: An error occurred while creating an account. \n
     """
 
     try:
@@ -60,15 +60,15 @@ async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
 @router.post("/register/otp/resend", status_code=status.HTTP_200_OK)
 async def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
     """
-        Resend a new OTP if the waiting time has been respected.
+        Resend a new OTP if the waiting time has been respected. \n
 
-        Args:
-            payload (OTPRequest): OTPRequest payload for the new account.
-            db (Session): Session object for the database.
-        Returns:
-            Text-mail: An OTP sent email.
-        Raises:
-            TooManyRequestException: Too many requests sent.
+        Args: \n
+            payload (OTPRequest): OTPRequest payload for the new account. \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            Text-mail: An OTP sent email. \n
+        Raises: \n
+            TooManyRequestException: Too many requests sent. \n
     """
 
     # Check if user can resend (Rate Limit)
@@ -87,23 +87,23 @@ async def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
 @router.post("/register/otp/verify", response_model=TokenResponse)
 async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends(get_db)):
     """
-        Verifies the OTP and creates the user account if the code is valid.
+        Verifies the OTP and creates the user account if the code is valid. \n
 
-        If the OTP is valid and within the allowed time window:
-            - Creates an empty user account
-            - Generates and returns an access/refresh token pair
+        If the OTP is valid and within the allowed time window: \n
+            - Creates an empty user account \n
+            - Generates and returns an access/refresh token pair \n
 
-        If the OTP is invalid or expired:
-            - Returns a 400 error
-            - The user may request a new OTP after the required waiting period
+        If the OTP is invalid or expired: \n
+            - Returns a 400 error \n
+            - The user may request a new OTP after the required waiting period \n
 
-        Args:
-            payload (OTPRequest): OTPRequest payload for the new account.
-            db (Session): Session object for the database.
-        Returns:
-            Dict : Access and refresh tokens.
-        Raises:
-            HTTPException: Invalid or expired OTP
+        Args: \n
+            payload (OTPRequest): OTPRequest payload for the new account. \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            Dict : Access and refresh tokens. \n
+        Raises: \n
+            HTTPException: Invalid or expired OTP \n
 
     """
 

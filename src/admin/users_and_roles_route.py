@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
-from utilities.dependencies import require_role
+from core.permissions import Permissions
+from utilities.dependencies import require_role, require_permissions
 from utilities.exceptions import (
     UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceNotFoundException
 )
@@ -27,20 +28,20 @@ RoleCtrl = RoleController()
                     --- LOCATIONS ENDPOINTS ---
 """
 @router.get(
-"/users", dependencies=[Depends(require_role(["ADMIN"]))], response_model=list[UserOut],
-    status_code=status.HTTP_200_OK, tags=["Admin Users"],
+"/users", dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
+    response_model=list[UserOut], status_code=status.HTTP_200_OK, tags=["Admin Users"],
 )
 async def read_users(db: Session = Depends(get_db), is_active: bool = None):
     """
-        Retrieve all users.
+        Retrieve all users. \n
 
-        Args:
-            db (Session): Session object for the database.
-            is_active (bool): User status filter, is active or not.
-        Returns:
-            List[UserOut]: List of users.
-        Raises:
-            Exception: All internal error.
+        Args: \n
+            db (Session): Session object for the database. \n
+            is_active (bool): User status filter, is active or not. \n
+        Returns: \n
+            List[UserOut]: List of users. \n
+        Raises: \n
+            Exception: All internal error. \n
     """
     try:
         users = UserCtrl.get_all_users(db, is_active)
@@ -54,21 +55,21 @@ async def read_users(db: Session = Depends(get_db), is_active: bool = None):
 
 
 @router.get(
-"/users/{user_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserOut,
-    status_code=status.HTTP_200_OK, tags=["Admin Users"]
+"/users/{user_id}", dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
+    response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Users"]
 )
 async def read_user(db: Session = Depends(get_db), user_id: str = None):
     """
-        Retrieve user by id.
+        Retrieve user by id. \n
 
-        Args:
-            db (Session): Session object for the database.
-            user_id (str): User's id.
-        Returns:
-            user (UserOut): User object.
-        Raises:
-            RessourceNotFoundException: User not found.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            user_id (str): User's id. \n
+        Returns: \n
+            user (UserOut): User object. \n
+        Raises: \n
+            RessourceNotFoundException: User not found. \n
+            Exception: All other exception. \n
     """
     try:
         user = UserCtrl.get_user_by_identifier(db, user_id=user_id)
@@ -85,21 +86,21 @@ async def read_user(db: Session = Depends(get_db), user_id: str = None):
 
 
 @router.get(
-"/users/{user_id}/role", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserRoleOut,
-    status_code=status.HTTP_200_OK, tags=["Admin Users"]
+"/users/{user_id}/role", response_model=UserRoleOut, status_code=status.HTTP_200_OK, tags=["Admin Users"],
+    dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
 )
 async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
     """
-        Retrieve user by id and return user's role.
+        Retrieve user by id and return user's role. \n
 
-        Args:
-            db (Session): Session object for the database.
-            user_id (str): User's id.
-        Returns:
-            Role (UserRoleOut): User role object.
-        Raises:
-            RessourceNotFoundException: User not found.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            user_id (str): User's id. \n
+        Returns: \n
+            Role (UserRoleOut): User role object. \n
+        Raises: \n
+            RessourceNotFoundException: User not found. \n
+            Exception: All other exception. \n
     """
     try:
         return UserCtrl.retrieve_user_role(db, user_id)
@@ -113,8 +114,8 @@ async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
 
 
 @router.patch(
-    "/users/{user_id}/role", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserOut,
-        status_code=status.HTTP_200_OK, description="Default code ADMIN AGENT USER", tags=["Admin Users"]
+    "/users/{user_id}/role", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Users"],
+    dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_UPDATE]))]
 )
 async def update_user_role(
         user_id: str,
@@ -122,17 +123,18 @@ async def update_user_role(
         db: Session = Depends(get_db)
 ):
     """
-        Admin can update user's role.
+        Admin can update user's role. \n
+        Default role [ADMIN AGENT USER]. \n
 
-        Args:
-            db (Session): Session object for the database.
-            user_id (str): User's id.
-            new_role_code (UserRoleUpdate): User's new role data.
-        Returns:
-            user (UserOut): User object.
-        Raises:
-            RessourceNotFoundException: User not found.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            user_id (str): User's id. \n
+            new_role_code (UserRoleUpdate): User's new role data. \n
+        Returns: \n
+            user (UserOut): User object. \n
+        Raises: \n
+            RessourceNotFoundException: User not found. \n
+            Exception: All other exception. \n
     """
     try:
         user = RoleCtrl.update_users_role(db, new_role_code.role, user_id)
