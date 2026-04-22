@@ -3,8 +3,7 @@ import logging
 from sqlalchemy.orm import Session
 
 from core.config import settings
-from src.users.controllers import RoleController
-from src.users.schemas import RoleCreate
+
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +16,10 @@ DEFAULT_ROLES = [
 
 def seed_roles(db: Session):
     """Insère les rôles par défaut s'ils n'existent pas."""
+
+    from core.services.role import RoleController
+    from src.users.schemas import RoleCreate
+
     for role_data in DEFAULT_ROLES:
         existing_role = RoleController().get_role_by_code(db, role_data["code"])
         if not existing_role:
@@ -51,3 +54,28 @@ def seed_admin_user(db: Session):
         db.add(new_admin)
         db.commit()
         logger.info(f"👤 Super-admin created: {admin_email}")
+
+
+def seed_user_user(db: Session):
+    from src.users.models import User
+
+    user_email = "user@system.com"
+    user_exists = db.query(User).filter(User.email == user_email).first()
+
+    if not user_exists:
+        # todo: replace static access with .env access
+        hashed_password = User.hash_password("password")
+
+        # todo: replace static access with .env access
+        new_user = User(
+            email=user_email,
+            first_name="User",
+            last_name="System",
+            hashed_password=hashed_password,
+            role_code="USER",
+            is_active=True,
+            is_profile_completed=True
+        )
+        db.add(new_user)
+        db.commit()
+        logger.info(f"👤 End-user created: {user_email}")

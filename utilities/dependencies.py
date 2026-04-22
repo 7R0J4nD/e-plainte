@@ -1,3 +1,4 @@
+import logging
 
 from typing import List, Optional
 
@@ -32,7 +33,7 @@ def require_role(required_roles: list[Role]):
     return role_checker
 
 
-
+logger = logging.getLogger(__name__)
 
 security = HTTPBearer()
 
@@ -110,7 +111,10 @@ def require_permissions(required_permissions: List[str]):
         user_permissions = get_user_permissions(current_user, db)
 
         # Vérifier si l'utilisateur a toutes les permissions requises
-        missing_permissions = [p for p in required_permissions if p not in user_permissions]
+        # Sinon s'il a une permission globale
+        missing_permissions = [p for p in required_permissions if p not in user_permissions and f"{p.split(':')[0]}:manage" not in user_permissions]
+
+        logger.info(f"MISSING PERMISSION: {missing_permissions}")
 
         if missing_permissions:
             raise HTTPException(

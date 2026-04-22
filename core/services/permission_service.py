@@ -4,7 +4,7 @@ from typing import List, Dict
 from sqlalchemy.orm import Session
 
 from core.models.permission import Permission, Role, role_permission
-from core.permissions import ROLE_PERMISSIONS, Permissions
+from core.permissions import ROLE_PERMISSIONS, Permissions, ROLE_PERMISSIONS_
 
 from src.users.models import User
 
@@ -31,9 +31,7 @@ class PermissionService:
 
         db.commit()
 
-        print("************************************************************** PERMISSIONS SET ************************************")
-
-        # Créer les rôles et assigner les permissions
+        """# Créer les rôles et assigner les permissions
         for role_code, permissions_list in ROLE_PERMISSIONS.items():
             role = db.query(Role).filter(Role.code == role_code).first()
             if not role:
@@ -43,6 +41,24 @@ class PermissionService:
 
             # Assigner les permissions
             for perm_code in permissions_list:
+                perm = db.query(Permission).filter(Permission.code == perm_code).first()
+                if perm and perm not in role.permissions:
+                    role.permissions.append(perm)"""
+
+        # Créer les rôles et assigner les permissions
+        for data_role_permission in ROLE_PERMISSIONS_:
+            role = db.query(Role).filter(Role.code == data_role_permission.get("role_code")).first()
+            if not role:
+                role = Role(
+                    code=data_role_permission.get("role_code"),
+                    label=data_role_permission.get("label"),
+                    description=data_role_permission.get("description")
+                )
+                db.add(role)
+                db.flush()
+
+            # Assigner les permissions
+            for perm_code in data_role_permission.get("permissions"):
                 perm = db.query(Permission).filter(Permission.code == perm_code).first()
                 if perm and perm not in role.permissions:
                     role.permissions.append(perm)

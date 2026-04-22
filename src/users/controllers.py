@@ -17,71 +17,6 @@ from src.users.schemas import UserCreate, UserUpdateProfile, RoleCreate, RoleUpd
 
 
 
-class RoleController:
-
-    def __init__(self):
-        return
-
-
-    @staticmethod
-    def get_roles(db: Session):
-        return db.query(Role).all()
-
-    @staticmethod
-    def get_role_by_code(db: Session, code: str):
-        return db.query(Role).filter(Role.code == code.upper()).first()
-
-    def create_role(self, db: Session, new_role: RoleCreate):
-        if self.get_role_by_code(db, new_role.code):
-            raise RoleAlreadyExistsException
-
-        db_role = Role(
-            code=new_role.code.upper(),
-            label=new_role.label,
-            description=new_role.description
-        )
-        db.add(db_role)
-        db.commit()
-        db.refresh(db_role)
-        return db_role
-
-    @staticmethod
-    def update_role(db: Session, code: str, role_in: RoleUpdate):
-        db_role = db.query(Role).filter(Role.code == code.upper()).first()
-        if not db_role:
-            raise RoleNotFoundException
-
-        update_data = role_in.model_dump(exclude_unset=True)
-        for key, value in update_data.items():
-            setattr(db_role, key, value)
-
-        db.commit()
-        db.refresh(db_role)
-        return db_role
-
-    @staticmethod
-    def delete_role(db: Session, code: str):
-        db_role = db.query(Role).filter(Role.code == code.upper()).first()
-        if db_role:
-            db.delete(db_role)
-            db.commit()
-            return True
-        return False
-
-    @staticmethod
-    def update_users_role(db: Session, code: str, user_id: str):
-        db_user = UserController.get_user_by_identifier(db, user_id=user_id)
-
-        if not db_user:
-            raise UserNotFoundException
-
-        db_user.role_code = code
-        db.commit()
-        db.refresh(db_user)
-        return db_user
-
-
-
 
 class UserController:
 
@@ -224,9 +159,10 @@ class UserController:
         user = db.query(User).filter(User.id == user_id).first()
         if user and user.staff_profile:
             # Option A : On supprime le profil (Hard demote)
-            db.delete(user.staff_profile)
+            # db.delete(user.staff_profile)
             # Option B : On le met juste en 'INACTIVE' (Soft demote)
-            # user.staff_profile.status = "INACTIVE"
+            user.staff_profile.status = "INACTIVE"
+            user.staff_profile.leaving_date = datetime.now()
 
             user.role_code = "USER"  # On remet le rôle de base
             db.commit()

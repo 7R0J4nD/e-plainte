@@ -4,7 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
-from seeders.seed_admin import seed_roles, seed_admin_user
+from seeders.seed_admin import seed_roles, seed_admin_user, seed_user_user
 from seeders.seed_locations import seed_togo_locations
 from src import router as main_route
 
@@ -13,7 +13,7 @@ from utilities.dependencies import get_current_user
 from core.middleware.permission_logging import PermissionLoggingMiddleware
 from core.services.permission_service import PermissionService
 from core.config import settings
-from core.database import engine, Base, SessionLocal, get_db
+from core.database import engine, Base, SessionLocal
 from core.extensions import configure_cors
 
 
@@ -52,7 +52,11 @@ async def lifespan(app: FastAPI):
         try:
             seed_roles(db)
             seed_admin_user(db)
+            seed_user_user(db)
             seed_togo_locations(db)
+
+            PermissionService.init_default_permissions(db)
+            logger.info("✅ Permissions par défaut initialisées")
 
         finally:
             db.close()
@@ -83,12 +87,6 @@ def create_app() -> FastAPI:
     configure_cors(app)
     # Ajouter le middleware
     app.add_middleware(PermissionLoggingMiddleware)
-
-    @app.on_event("startup")
-    async def startup_event():
-        # Initialiser les permissions au démarrage
-        db = next(get_db())
-        PermissionService.init_default_permissions(db)
 
     # --- Root Endpoint ---
     @app.get("/api/v1", response_model=dict, tags=["Health"])

@@ -49,6 +49,11 @@ class RoleNotFoundException(RoleException):
         super().__init__(detail_message)
 
 
+class InvalidPermissionCodeException(AppBaseException):
+    def __init__(self, msg="Permission not valid !"):
+        super().__init__(msg)
+
+
 
 
 class RessourceNotFoundException(AppBaseException):

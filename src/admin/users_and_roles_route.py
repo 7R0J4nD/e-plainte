@@ -1,17 +1,19 @@
-from typing import List
 
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
 from core.permissions import Permissions
-from utilities.dependencies import require_role, require_permissions
+from core.services.role import RoleController
+from core.schemas.role import RolePermissionsUpdate
+
+from utilities.dependencies import require_permissions
 from utilities.exceptions import (
     UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceNotFoundException
 )
 
+from src.users.controllers import UserController
 from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate, UserRoleOut
-from src.users.controllers import UserController, RoleController
 
 
 
@@ -148,23 +150,23 @@ async def update_user_role(
 
 
 @router.post(
-"/users/{user_id}/promote", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserOut,
-    status_code=status.HTTP_200_OK, tags=["Admin Staff"]
+"/users/{user_id}/promote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
+    dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_CREATE]))],
 )
 def promote_user(user_id: str, data: PromoteToStaff, db: Session = Depends(get_db)):
     """
-        Admin can promote a user who has staff profile and permission to simple user.
-        Promote user create new staff profile and join it to the user.
+        Admin can promote a user who has staff profile and permission to simple user. \n
+        Promote user create new staff profile and join it to the user. \n
 
-        Args:
-            db (Session): Session object for the database.
-            user_id (str): User's id.
-            data (PromoteToStaff): User's staff data.
-        Returns:
-            user (UserOut): User object.
-        Raises:
-            RessourceNotFoundException: User not found.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            user_id (str): User's id. \n
+            data (PromoteToStaff): User's staff data. \n
+        Returns: \n
+            user (UserOut): User object. \n
+        Raises: \n
+            RessourceNotFoundException: User not found. \n
+            Exception: All other exception. \n
     """
     updated_user = UserController.promote_to_staff(db, user_id, data)
     if not updated_user:
@@ -172,22 +174,22 @@ def promote_user(user_id: str, data: PromoteToStaff, db: Session = Depends(get_d
     return updated_user
 
 @router.post(
-"/users/{user_id}/demote", dependencies=[Depends(require_role(["ADMIN"]))], response_model=UserOut,
-    status_code=status.HTTP_200_OK, tags=["Admin Staff"]
+"/users/{user_id}/demote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
+    dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_UPDATE]))]
 )
 def demote_user(user_id: str, db: Session = Depends(get_db)):
     """
-        Admin can demote a user who has staff profile and permission to simple user.
-        Demote user delete a user staff profile and make it a simple user.
+        Admin can demote a user who has staff profile and permission to simple user. \n
+        Demote user delete a user staff profile and make it a simple user. \n
 
-        Args:
-            db (Session): Session object for the database.
-            user_id (str): User's id.
-        Returns:
-            user (UserOut): User object.
-        Raises:
-            RessourceNotFoundException: User not found.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            user_id (str): User's id. \n
+        Returns: \n
+            user (UserOut): User object. \n
+        Raises: \n
+            RessourceNotFoundException: User not found. \n
+            Exception: All other exception. \n
     """
     updated_user = UserController.demote_from_staff(db, user_id)
     if not updated_user:
@@ -197,28 +199,26 @@ def demote_user(user_id: str, db: Session = Depends(get_db)):
 
 
 
-
 """
                 ADMIN ROUTES WHO CAN MANAGE ROLES
                     --- ROLES ENDPOINTS ---
 """
-
 @router.post(
-"/roles", dependencies=[Depends(require_role(["ADMIN"]))], response_model=RoleOut,
-    status_code=status.HTTP_201_CREATED, tags=["Admin Roles"]
+"/roles", response_model=RoleOut, status_code=status.HTTP_201_CREATED, tags=["Admin Roles"],
+    dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_CREATE]))],
 )
 async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
     """
-        Add roles.
+        Add roles. \n
 
-        Args:
-            db (Session): Session object for the database.
-            new_role (RoleCreate): New role data.
-        Returns:
-            role (RoleOut): role object.
-        Raises:
-            RoleAlreadyExistsException: Role already exists.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            new_role (RoleCreate): New role data. \n
+        Returns: \n
+            role (RoleOut): role object. \n
+        Raises: \n
+            RoleAlreadyExistsException: Role already exists. \n
+            Exception: All other exception. \n
     """
     try:
         role = RoleCtrl.create_role(db, new_role)
@@ -232,20 +232,20 @@ async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
 
 
 @router.get(
-"/roles",dependencies=[Depends(require_role(["ADMIN"]))], response_model=list[RoleOut],
-    status_code=status.HTTP_200_OK, tags=["Admin Roles"]
+"/roles",  response_model=list[RoleOut], status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+    dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_READ]))],
 )
 async def read_roles(db: Session = Depends(get_db)):
     """
-        Retrieve all role.
+        Retrieve all role. \n
 
-        Args:
-            db (Session): Session object for the database.
-        Returns:
-            role (RoleOut): role object.
-        Raises:
-            RoleAlreadyExistsException: Role already exists.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            role (RoleOut): role object. \n
+        Raises: \n
+            RoleAlreadyExistsException: Role already exists. \n
+            Exception: All other exception. \n
     """
 
     try:
@@ -257,25 +257,25 @@ async def read_roles(db: Session = Depends(get_db)):
 
 
 @router.patch(
-"/roles/{code}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=RoleOut,
-    status_code=status.HTTP_200_OK, tags=["Admin Roles"]
+"/roles/{role_code}", response_model=RoleOut, status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+    dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_UPDATE]))],
 )
-async def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_db)):
+async def update_role(role_code: str, role_in: RoleUpdate, db: Session = Depends(get_db)):
     """
-        Admin can update a role.
+        Admin can update a role. \n
 
-        Args:
-            db (Session): Session object for the database.
-            code (str): Role unique identifier.
-            role_in (RoleUpdate): Role's new data.
-        Returns:
-            role (RoleOut): role object.
-        Raises:
-            RoleNotFoundException: Role not found.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            role_code (str): Role unique identifier. \n
+            role_in (RoleUpdate): Role's new data. \n
+        Returns: \n
+            role (RoleOut): role object. \n
+        Raises: \n
+            RoleNotFoundException: Role not found. \n
+            Exception: All other exception. \n
     """
     try:
-        updated = RoleCtrl.update_role(db, code, role_in)
+        updated = RoleCtrl.update_role(db, role_code, role_in)
         return updated
 
     except RoleNotFoundException as rnf:
@@ -285,30 +285,67 @@ async def update_role(code: str, role_in: RoleUpdate, db: Session = Depends(get_
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update role !") from e
 
 
-@router.delete(
-"/roles/{code}", dependencies=[Depends(require_role(["ADMIN"]))], status_code=status.HTTP_204_NO_CONTENT,
-    tags=["Admin Roles"]
+@router.post(
+"/roles/{role_code}/permissions", response_model=RoleOut, status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+    dependencies=[Depends(require_permissions([
+        Permissions.PERMISSION_MANAGE, Permissions.ROLE_MANAGE, Permissions.ROLE_UPDATE
+    ]))],
 )
-async def delete_role(code: str, db: Session = Depends(get_db)):
+async def assign_permissions_to_role(
+        role_code: str,
+        permissions_in: RolePermissionsUpdate,
+        db: Session = Depends(get_db)
+):
     """
-        Admin can delete a role.
+        Admin or role with the necessary permissions can assign permissions to a role.
+        Completely overrides the role's existing permissions.
 
-        Args:
-            db (Session): Session object for the database.
-            code (str): Role unique identifier.
-        Returns:
-            role (RoleOut): role object.
-        Raises:
-            RoleNotFoundException: Role not found.
-            Exception: All other exception.
+        Args: \n
+            db (Session): Session object for the database. \n
+            role_code (str): Role unique identifier. \n
+            permissions_in (RolePermissionsUpdate): Role's new permission data. \n
+        Returns: \n
+            role (RoleOut): role object. \n
+        Raises: \n
+            RoleNotFoundException: Role not found. \n
+            Exception: All other exception. \n
+    """
+
+    try:
+        updated = RoleCtrl.add_permissions_to_role(db, role_code, permissions_in)
+        return updated
+
+    except RoleNotFoundException as rnf:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(rnf)) from rnf
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to assign permission !") from e
+
+
+@router.delete(
+"/roles/{role_code}", status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Roles"],
+    dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_DELETE]))],
+)
+async def delete_role(role_code: str, db: Session = Depends(get_db)):
+    """
+        Admin can delete a role. \n
+
+        Args: \n
+            db (Session): Session object for the database. \n
+            role_code (str): Role unique identifier. \n
+        Returns: \n
+            role (RoleOut): role object. \n
+        Raises: \n
+            RoleNotFoundException: Role not found. \n
+            Exception: All other exception. \n
     """
     try:
-        if not RoleCtrl.delete_role(db, code):
+        if not RoleCtrl.delete_role(db, role_code):
             raise HTTPException(status_code=404, detail="Role not found")
         return None
 
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create user !") from e
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to delete role !") from e
 
 
 
