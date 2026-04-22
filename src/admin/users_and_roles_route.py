@@ -297,8 +297,9 @@ async def assign_permissions_to_role(
         db: Session = Depends(get_db)
 ):
     """
-        Admin or role with the necessary permissions can assign permissions to a role.
-        Completely overrides the role's existing permissions.
+        Comments: \n
+            Admin or role with the necessary permissions can assign permissions to a role. \n
+            Completely overrides the role's existing permissions. \n
 
         Args: \n
             db (Session): Session object for the database. \n
@@ -328,7 +329,8 @@ async def assign_permissions_to_role(
 )
 async def delete_role(role_code: str, db: Session = Depends(get_db)):
     """
-        Admin can delete a role. \n
+        Comments: \n
+            Admin can delete a role. \n
 
         Args: \n
             db (Session): Session object for the database. \n
