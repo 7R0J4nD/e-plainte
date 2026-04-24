@@ -4,7 +4,7 @@ from typing import List, Dict
 from sqlalchemy.orm import Session
 
 from core.models.permission import Permission, Role, role_permission
-from core.permissions import ROLE_PERMISSIONS, Permissions, ROLE_PERMISSIONS_
+from core.permissions import ROLE_PERMISSIONS, Permissions
 
 from src.users.models import User
 
@@ -46,7 +46,7 @@ class PermissionService:
                     role.permissions.append(perm)"""
 
         # Créer les rôles et assigner les permissions
-        for data_role_permission in ROLE_PERMISSIONS_:
+        for data_role_permission in ROLE_PERMISSIONS:
             role = db.query(Role).filter(Role.code == data_role_permission.get("role_code")).first()
             if not role:
                 role = Role(
@@ -64,6 +64,11 @@ class PermissionService:
                     role.permissions.append(perm)
 
         db.commit()
+
+    @staticmethod
+    def get_permissions(db: Session) -> List[Permission]:
+        permissions = db.query(Permission).all()
+        return permissions
 
     @staticmethod
     def get_user_permissions(user_id: str, db: Session) -> List[str]:

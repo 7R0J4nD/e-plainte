@@ -2,11 +2,24 @@
 from enum import Enum
 
 
+
+
+
+class Role(str, Enum):
+    ADMIN = "ADMIN"
+    USER = "USER"
+    STAFF = "STAFF"
+
+
 class Resource(str, Enum):
     USER = "user"
     STAFF = "staff"
     ROLE = "role"
     PERMISSION = "permission"
+    LOCATION_TYPE = "location_type"
+    LOCATION = "location"
+    COMPLAINT_CATEGORY = "complaint_category"
+    COMPLAINT = "complaint"
 
 
 class Action(str, Enum):
@@ -14,66 +27,80 @@ class Action(str, Enum):
     READ = "read"
     UPDATE = "update"
     DELETE = "delete"
-    MANAGE = "manage"  # Toutes les actions
+    MANAGE = "manage"
 
 
 # Format: "{resource}:{action}"
 class Permissions:
-    # User permissions
-    USER_CREATE = "user:create"
-    USER_READ = "user:read"
-    USER_UPDATE = "user:update"
-    USER_DELETE = "user:delete"
-    USER_MANAGE = "user:manage"
+    # --- USER ---
+    USER_CREATE = f"{Resource.USER.value}:{Action.CREATE.value}"
+    USER_READ   = f"{Resource.USER.value}:{Action.READ.value}"
+    USER_UPDATE = f"{Resource.USER.value}:{Action.UPDATE.value}"
+    USER_DELETE = f"{Resource.USER.value}:{Action.DELETE.value}"
+    USER_MANAGE = f"{Resource.USER.value}:{Action.MANAGE.value}"
 
-    # Staff permissions
-    STAFF_CREATE = "staff:create"
-    STAFF_READ = "staff:read"
-    STAFF_UPDATE = "staff:update"
-    STAFF_DELETE = "staff:delete"
-    STAFF_MANAGE = Resource.STAFF+":"+Action.MANAGE
+    # --- STAFF ---
+    STAFF_CREATE = f"{Resource.STAFF.value}:{Action.CREATE.value}"
+    STAFF_READ   = f"{Resource.STAFF.value}:{Action.READ.value}"
+    STAFF_UPDATE = f"{Resource.STAFF.value}:{Action.UPDATE.value}"
+    STAFF_DELETE = f"{Resource.STAFF.value}:{Action.DELETE.value}"
+    STAFF_MANAGE = f"{Resource.STAFF.value}:{Action.MANAGE.value}"
 
-    # Role permissions - Correction : ajout des permissions manquantes
-    ROLE_CREATE = "role:create"
-    ROLE_READ = "role:read"
-    ROLE_UPDATE = "role:update"
-    ROLE_DELETE = "role:delete"
-    ROLE_MANAGE = "role:manage"  # ← Ajout de cette permission
+    # --- ROLE ---
+    ROLE_CREATE = f"{Resource.ROLE.value}:{Action.CREATE.value}"
+    ROLE_READ   = f"{Resource.ROLE.value}:{Action.READ.value}"
+    ROLE_UPDATE = f"{Resource.ROLE.value}:{Action.UPDATE.value}"
+    ROLE_DELETE = f"{Resource.ROLE.value}:{Action.DELETE.value}"
+    ROLE_MANAGE = f"{Resource.ROLE.value}:{Action.MANAGE.value}"
 
-    # Permission management (admin only)
-    PERMISSION_CREATE = "permission:create"
-    PERMISSION_READ = "permission:read"
-    PERMISSION_UPDATE = "permission:update"
-    PERMISSION_DELETE = "permission:delete"
-    PERMISSION_MANAGE = "permission:manage"
+    # --- PERMISSION ---
+    PERMISSION_CREATE = f"{Resource.PERMISSION.value}:{Action.CREATE.value}"
+    PERMISSION_READ   = f"{Resource.PERMISSION.value}:{Action.READ.value}"
+    PERMISSION_UPDATE = f"{Resource.PERMISSION.value}:{Action.UPDATE.value}"
+    PERMISSION_DELETE = f"{Resource.PERMISSION.value}:{Action.DELETE.value}"
+    PERMISSION_MANAGE = f"{Resource.PERMISSION.value}:{Action.MANAGE.value}"
+
+    # --- LOCATION TYPE ---
+    LOCATION_TYPE_CREATE = f"{Resource.LOCATION_TYPE.value}:{Action.CREATE.value}"
+    LOCATION_TYPE_READ   = f"{Resource.LOCATION_TYPE.value}:{Action.READ.value}"
+    LOCATION_TYPE_UPDATE = f"{Resource.LOCATION_TYPE.value}:{Action.UPDATE.value}"
+    LOCATION_TYPE_DELETE = f"{Resource.LOCATION_TYPE.value}:{Action.DELETE.value}"
+    LOCATION_TYPE_MANAGE = f"{Resource.LOCATION_TYPE.value}:{Action.MANAGE.value}"
+
+    # --- LOCATION ---
+    LOCATION_CREATE = f"{Resource.LOCATION.value}:{Action.CREATE.value}"
+    LOCATION_READ   = f"{Resource.LOCATION.value}:{Action.READ.value}"
+    LOCATION_UPDATE = f"{Resource.LOCATION.value}:{Action.UPDATE.value}"
+    LOCATION_DELETE = f"{Resource.LOCATION.value}:{Action.DELETE.value}"
+    LOCATION_MANAGE = f"{Resource.LOCATION.value}:{Action.MANAGE.value}"
+
+    # --- COMPLAINT CATEGORY ---
+    COMPLAINT_CAT_CREATE = f"{Resource.COMPLAINT_CATEGORY.value}:{Action.CREATE.value}"
+    COMPLAINT_CAT_READ   = f"{Resource.COMPLAINT_CATEGORY.value}:{Action.READ.value}"
+    COMPLAINT_CAT_UPDATE = f"{Resource.COMPLAINT_CATEGORY.value}:{Action.UPDATE.value}"
+    COMPLAINT_CAT_DELETE = f"{Resource.COMPLAINT_CATEGORY.value}:{Action.DELETE.value}"
+    COMPLAINT_CAT_MANAGE = f"{Resource.COMPLAINT_CATEGORY.value}:{Action.MANAGE.value}"
+
+    # --- COMPLAINT CATEGORY ---
+    COMPLAINT_CREATE = f"{Resource.COMPLAINT.value}:{Action.CREATE.value}"
+    COMPLAINT_READ = f"{Resource.COMPLAINT.value}:{Action.READ.value}"
+    COMPLAINT_UPDATE = f"{Resource.COMPLAINT.value}:{Action.UPDATE.value}"
+    COMPLAINT_DELETE = f"{Resource.COMPLAINT.value}:{Action.DELETE.value}"
+    COMPLAINT_MANAGE = f"{Resource.COMPLAINT.value}:{Action.MANAGE.value}"
+
+    @classmethod
+    def get_all(cls):
+        """Retourne la liste de toutes les permissions définies explicitement dans la classe"""
+        return [
+            getattr(cls, attr)
+            for attr in dir(cls)
+            if not attr.startswith('_') and not callable(getattr(cls, attr))
+        ]
 
 
-# Rôles prédéfinis avec leurs permissions
-ROLE_PERMISSIONS = {
-    "ADMIN": [
-        Permissions.USER_MANAGE,
-        Permissions.STAFF_CREATE,
-        Permissions.STAFF_READ,
-        Permissions.STAFF_UPDATE,
-        Permissions.STAFF_DELETE,
-        Permissions.ROLE_MANAGE,
-        Permissions.PERMISSION_MANAGE,
-    ],
-    "STAFF_MANAGER": [
-        Permissions.USER_READ,
-        Permissions.STAFF_CREATE,
-        Permissions.STAFF_READ,
-        Permissions.STAFF_UPDATE,
-    ],
-    "USER": [
-        Permissions.USER_READ,
-        Permissions.USER_UPDATE,  # propre profil uniquement
-    ],
-}
 
-
-
-ROLE_PERMISSIONS_ = [
+# Rôles prédéfinis
+ROLE_PERMISSIONS = [
     {
         "role_code": "ADMIN",
         "label": "Administrator",
@@ -82,8 +109,12 @@ ROLE_PERMISSIONS_ = [
             Permissions.STAFF_MANAGE,
             Permissions.ROLE_MANAGE,
             Permissions.PERMISSION_MANAGE,
+            Permissions.LOCATION_TYPE_MANAGE,
+            Permissions.LOCATION_MANAGE,
+            Permissions.COMPLAINT_CAT_MANAGE,
+            Permissions.COMPLAINT_MANAGE
         ],
-        "description": "Full system acces with this role.",
+        "description": "Full system access with this role.",
     },
 
     {
@@ -94,7 +125,7 @@ ROLE_PERMISSIONS_ = [
             Permissions.STAFF_CREATE,
             Permissions.STAFF_READ,
             Permissions.STAFF_UPDATE,
-            Permissions.STAFF_MANAGE
+            Permissions.LOCATION_READ,
         ],
         "description": "Can manage staff, complaint and follow up on complaint.",
     },

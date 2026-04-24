@@ -44,8 +44,8 @@ def seed_admin_user(db: Session):
         # todo: replace static access with .env access
         new_admin = User(
             email=admin_email,
-            first_name="System",
-            last_name="Admin",
+            first_name="Admin",
+            last_name="System",
             hashed_password=hashed_password,
             role_code="ADMIN",
             is_active=True,

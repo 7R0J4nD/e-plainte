@@ -52,7 +52,8 @@ class CanalType(str, enum.Enum):
 
 
 class FormatType(str, enum.Enum):
-    DIGITAL = "DIGITAL"
+    TEXT = "TEXT"
+    AUDIO = "AUDIO"
 
 
 
@@ -179,7 +180,7 @@ class Complaint(Base):
     staff_writer_id = Column(String, ForeignKey("users.id"))
 
     canal = Column(Enum(CanalType), default=CanalType.WEB)
-    format = Column(Enum(FormatType), default=FormatType.DIGITAL)
+    format = Column(Enum(FormatType), default=FormatType.TEXT)
 
     # Status and Priority
     status = Column(Enum(ComplaintStatus), default=ComplaintStatus.PENDING)

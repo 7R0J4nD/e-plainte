@@ -5,9 +5,11 @@ from typing import Optional, Any
 
 from fastapi import UploadFile, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import extract
 
+from core.permissions import Role
 from core.storage import save_upload_file
-from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
+from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 
 from .models import Complaint, ComplaintStatus, ComplaintCategory, ComplaintAttachment, ComplaintTimeline, ComplaintFollowUp, AttachmentType
 from src.organizations.controllers import OrganizationController
@@ -92,10 +94,14 @@ class ComplaintCategoryController:
 class ComplaintController:
     @staticmethod
     def generate_reference(db: Session):
-        year = datetime.now().year
-        count = db.query(Complaint).count()
-        #return f"CP-{year}-{count + 1:04d}"
-        return f"CP-{year}-{str(uuid.uuid4())}"
+        now = datetime.now()
+
+        # On compte uniquement les plaintes de l'année en cours
+        count = db.query(Complaint).filter(
+            extract('year', Complaint.created_at) == now.year
+        ).count()
+
+        return f"CP-{now.year}-{now.month:02d}-{count + 1:04d}"
 
     @staticmethod
     def get_complaint_by_reference(db: Session, reference: str):
@@ -122,7 +128,17 @@ class ComplaintController:
         return complaints
 
     @staticmethod
-    def create_complaint(db: Session, data: Any, staff_writer_id: str = None):
+    def create_complaint(db: Session, data: Any, current_staff_user):
+
+        staff_writer_id = None
+
+        if current_staff_user is not None:
+            staff_writer_id = current_staff_user.id
+
+            # Bloquer explicitement si l'utilisateur est un admin
+            if current_staff_user.role_code == Role.ADMIN.value:
+                raise UnprocessableActionException("Administrators are not allowed to create complaints.")
+
         ref = ComplaintController.generate_reference(db)
 
         # --- ASSIGNATION AUTOMATIQUE ---

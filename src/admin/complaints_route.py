@@ -3,15 +3,15 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 
-#from complaints.models import ComplaintStatus
+from core.permissions import Permissions, Role
 from core.database import get_db
-from utilities.dependencies import require_role
+from utilities.dependencies import require_permissions, require_permission, get_current_user
 from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 
 from src.auth.controllers import AuthController
 
 from src.complaints.controllers import ComplaintCategoryController, ComplaintController
-from src.complaints.schemas import ComplaintCategoryCreate, ComplaintCategoryOut, ComplaintCategoryUpdate, ComplaintOut
+from src.complaints.schemas import ComplaintCategoryCreate, ComplaintCategoryOut, ComplaintCategoryUpdate, ComplaintOut, ComplaintInput
 
 
 
@@ -27,27 +27,104 @@ ComplaintCtrl = ComplaintController()
 
 
 
+
+"""
+                ADMIN ROUTES WHO CAN MANAGE COMPLAINTS
+                    --- COMPLAINT ENDPOINTS ---
+"""
+# todo: PAGINATION POUR LES PLAINTES
+@router.get(
+"/complaints", dependencies=[Depends(require_permission(Permissions.COMPLAINT_READ))], tags=["Admin Complaints"],
+    response_model=List[ComplaintOut], status_code=status.HTTP_200_OK,
+)
+def list_complaints(db: Session = Depends(get_db)):
+    """
+    Comments: \n
+        Retrieve all complaints. \n
+
+        Args: \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            complaints (List[ComplaintOut]) : complaint list object. \n
+        Raises: \n
+            #RessourceAlreadyExistsException: Category already exist. \n
+            Exception: All other exception. \n
+    """
+    try:
+        return ComplaintCtrl.get_complaints(db)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve complaints ! \n {str(e)}"
+        ) from e
+
+
+@router.post(
+"/complaints", response_model=ComplaintOut, status_code=status.HTTP_201_CREATED, tags=["Admin Complaints"],
+    dependencies=[Depends(require_permission(Permissions.COMPLAINT_CREATE))]
+)
+def create_auth_complaint(
+    complaint_in: ComplaintInput,
+    db: Session = Depends(get_db),
+    current_staff_user = Depends(get_current_user)
+):
+    """
+    Comments: \n
+        Staff members may log a physical complaint submitted by an individual. \n
+
+        Args: \n
+            db (Session): Session object for the database. \n
+            complaint_in (ComplaintCreate): new complaint data. \n
+
+        Returns: \n
+            complaints (List[ComplaintOut]) : complaint list object. \n
+        Raises: \n
+            #RessourceAlreadyExistsException: Category already exist. \n
+            Exception: All other exception. \n
+        """
+
+    try:
+        return ComplaintCtrl.create_complaint(
+            db,
+            complaint_in,
+            current_staff_user
+        )
+
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(uae)) from uae
+
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve)) from ve
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Failed to create complaint ! {str(e)}") from e
+
+
+
+
 """
                 ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS
                   --- COMPLAINT CATEGORY ENDPOINTS ---
 """
-
 @router.post(
-"/complaints/categories", dependencies=[Depends(require_role(["ADMIN"]))], response_model=ComplaintCategoryOut,
-    status_code=status.HTTP_201_CREATED, tags=["Admin Complaints Categories"]
+"/complaints/categories", response_model=ComplaintCategoryOut, status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_CREATE]))],
+    tags=["Admin Complaints Categories"],
 )
 def create_complaint_category(c_category: ComplaintCategoryCreate, db: Session = Depends(get_db)):
     """
-        Admin can create complaint category type.\n
+        Comments: \n
+            Admin can create complaint category type.\n
 
-        Args:
-            db (Session): Session object for the database.
+        Args: \n
+            db (Session): Session object for the database. \n
             c_category (ComplaintCategoryCreate): New complaint category type.\n
-        Returns:
+        Returns: \n
             complaint_category (ComplaintCategoryOut): complaint category object.\n
-        Raises:
-            RessourceAlreadyExistsException: Category already exist.
-            Exception: All other exception.
+        Raises: \n
+            RessourceAlreadyExistsException: Category already exist. \n
+            Exception: All other exception. \n
     """
     try:
         return ComplaintCCtrl.create_category(db, c_category)
@@ -61,18 +138,30 @@ def create_complaint_category(c_category: ComplaintCategoryCreate, db: Session =
         ) from e
 
 
-@router.get("/complaints/categories", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[ComplaintCategoryOut], tags=["Admin Complaints Categories"])
+@router.get(
+"/complaints/categories", response_model=List[ComplaintCategoryOut], tags=["Admin Complaints Categories"],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_READ]))],
+)
 def list_complaint_categories(db: Session = Depends(get_db)):
-    """Récupérer la liste de tous les categories de plainte."""
+    """
+        Comments: \n
+            Retrieve all complaint category type.\n
+
+        Args: \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            complaint_categories (List[ComplaintCategoryOut]): complaint categories object.\n
+        Raises: \n
+            Exception: All other exception. \n
+        """
     try:
         return ComplaintCCtrl.get_all_complaints_category(db=db)
 
-    except RessourceNotFoundException as e:
-        raise HTTPException(status_code=404, detail=str(e)) from e
-
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                            detail=f"Failed to retrieve complaint categories ! {str(e)}") from e
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve complaint categories ! {str(e)}"
+        ) from e
 
 
 @router.get("/complaints/categories/{complaint_cat_id}", response_model=ComplaintCategoryOut, tags=["Admin Complaints Categories"])
@@ -125,36 +214,3 @@ def hard_delete_complaint_category(db: Session = Depends(get_db)):
     return {'success': []}
 """
 
-
-
-
-
-
-"""
-                ADMIN ROUTES WHO CAN MANAGE COMPLAINTS
-                    --- COMPLAINT ENDPOINTS ---
-"""
-@router.get(
-"/complaints", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[ComplaintOut],
-    status_code=status.HTTP_200_OK, tags=["Admin Complaints"]
-)
-def list_complaints(db: Session = Depends(get_db)):
-    """
-        Admin can read complaints.\n
-
-        Args:
-            db (Session): Session object for the database.
-            #c_category (ComplaintCategoryCreate): New complaint category type.\n
-        Returns:
-            complaint_category (ComplaintCategoryOut): complaint category object.\n
-        Raises:
-            #RessourceAlreadyExistsException: Category already exist.
-            Exception: All other exception.
-    """
-    try:
-        return ComplaintCtrl.get_complaints(db)
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to retrieve complaints !"
-        ) from e

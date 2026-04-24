@@ -1,8 +1,21 @@
+from typing import Optional
+
+from datetime import datetime
+
 from pydantic import BaseModel
 from typing import List
 
 
+class PermissionsOut(BaseModel):
+    code: str
+    resource: str
+    action: str
+    description: Optional[str] = None
 
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 
 class RolePermissionsUpdate(BaseModel):

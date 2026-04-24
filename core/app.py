@@ -50,13 +50,16 @@ async def lifespan(app: FastAPI):
         db = SessionLocal()
 
         try:
-            seed_roles(db)
+            PermissionService.init_default_permissions(db)
+            logger.info("✅ Roles et permissions par défaut initialisées.")
+
+            #seed_roles(db)
             seed_admin_user(db)
             seed_user_user(db)
+
             seed_togo_locations(db)
 
-            PermissionService.init_default_permissions(db)
-            logger.info("✅ Permissions par défaut initialisées")
+
 
         finally:
             db.close()

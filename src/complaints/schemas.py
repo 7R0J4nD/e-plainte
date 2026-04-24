@@ -81,7 +81,6 @@ class ComplaintCreate(ComplaintBase):
     complainant_sex: ComplainantSex
     complainant_age: ComplainantAge
 
-
     @field_validator("complainant_phone_number", mode="before")
     @classmethod
     def assemble_phone(cls, v: str, info: ValidationInfo):
@@ -90,6 +89,14 @@ class ComplaintCreate(ComplaintBase):
         # On fusionne pour l'envoyer au modèle SQLAlchemy
         full_path = f"{code}{v}".replace(" ", "").replace("-", "")
         return full_path
+
+    @field_validator('category_id', 'location_id')
+    @classmethod
+    def validate_ids(cls, v: int, info):
+        """Vérifie que les IDs sont strictement supérieurs à 0."""
+        if v <= 0:
+            raise ValueError(f"{info.field_name} must be a positive integer greater than 0")
+        return v
 
 
 ComplaintInput = Union[ComplaintCreate, ComplaintAnonymousCreate]

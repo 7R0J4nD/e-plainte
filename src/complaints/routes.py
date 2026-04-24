@@ -66,22 +66,6 @@ def create_public_complaint(
                             detail=f"Failed to create complaint ! {str(e)}") from e
 
 
-"""# --- ROUTE 2 : CONNECTÉ (Sécurisée) ---
-@router.post("/me", response_model=ComplaintOut, status_code=status.HTTP_201_CREATED, description="")
-def create_auth_complaint(
-    data: ComplaintAuthCreate,
-    db: Session = Depends(get_db),
-    current_user = Depends(AuthCtrl.get_current_user)
-):
-    #Dépot via un compte citoyen (données pré-remplies).
-    # On injecte les infos de l'utilisateur connecté
-    return ComplaintCtrl.create_complaint(
-        db,
-        data,
-        citizen_id=current_user.id
-    )"""
-
-
 @router.get("/track/{reference}", response_model=ComplaintOut, status_code=status.HTTP_200_OK)
 def track_complaint_public(
         reference: str,
