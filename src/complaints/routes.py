@@ -56,7 +56,7 @@ def create_public_complaint(
 ):
     """Dépot libre sans compte utilisateur."""
     try:
-        return ComplaintController.create_complaint(db, data, staff_writer_id=None)
+        return ComplaintController.create_complaint(db, data, current_staff_user=None)
 
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve)) from ve
