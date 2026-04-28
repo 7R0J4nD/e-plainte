@@ -1,7 +1,7 @@
 
 from sqlalchemy.orm import Session
 
-from utilities.exceptions import RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException, InvalidPermissionCodeException
+from utilities.exceptions import RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException, InvalidPermissionCodeException, UnprocessableActionException
 
 from core.models.permission import Role, Permission
 from core.schemas.role import RolePermissionsUpdate
@@ -43,6 +43,9 @@ class RoleController:
 
     @staticmethod
     def update_role(db: Session, code: str, role_in: RoleUpdate):
+        if code == "ADMIN" or code == "USER":
+            raise UnprocessableActionException("Access denied xxx !!! Missing authorization to update this role.")
+
         db_role = db.query(Role).filter(Role.code == code.upper()).first()
         if not db_role:
             raise RoleNotFoundException
@@ -57,6 +60,9 @@ class RoleController:
 
     @staticmethod
     def delete_role(db: Session, code: str):
+        if code == "ADMIN" or code == "USER":
+            raise UnprocessableActionException("Access denied xxx !!! Why do you want to delete this role ?")
+
         db_role = db.query(Role).filter(Role.code == code.upper()).first()
         if db_role:
             db.delete(db_role)
@@ -66,6 +72,9 @@ class RoleController:
 
     @staticmethod
     def update_users_role(db: Session, code: str, user_id: str):
+        if code == "ADMIN":
+            raise UnprocessableActionException("Access denied xxx !!! Only SYSTEM ADMIN can have ADMIN role.")
+
         db_user = UserController.get_user_by_identifier(db, user_id=user_id)
 
         if not db_user:
@@ -78,6 +87,10 @@ class RoleController:
 
     @staticmethod
     def add_permissions_to_role(db: Session, role_code: str, permissions_in: RolePermissionsUpdate):
+
+        if role_code == "ADMIN":
+            raise UnprocessableActionException("Access denied xxx !!! This role has permissions that you don't have.")
+
         # 1. Vérifier que le rôle existe
         role = db.query(Role).filter(Role.code == role_code).first()
         if not role:
@@ -108,3 +121,12 @@ class RoleController:
         }"""
 
         return role
+
+    @staticmethod
+    def get_role_permissions(db: Session, role_code: str):
+        role = db.query(Role).filter(Role.code == role_code).first()
+        if not role:
+            raise RoleNotFoundException
+
+        permissions = role.permissions
+        return permissions

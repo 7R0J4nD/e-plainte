@@ -8,9 +8,10 @@ from core.services.role import RoleController
 from core.services.permission_service import PermissionService
 from core.schemas.role import RolePermissionsUpdate, PermissionsOut
 
-from utilities.dependencies import require_permissions
+from core.dependencies import require_permissions
 from utilities.exceptions import (
-    UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceNotFoundException
+    UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceNotFoundException,
+    UnprocessableActionException
 )
 
 from src.users.controllers import UserController
@@ -147,6 +148,9 @@ async def update_user_role(
     except UserNotFoundException as unf:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=str(unf)) from unf
 
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail=str(uae)) from uae
+
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update user's role !") from e
 
@@ -174,6 +178,7 @@ def promote_user(user_id: str, data: PromoteToStaff, db: Session = Depends(get_d
     if not updated_user:
         raise HTTPException(status_code=404, detail="User not found")
     return updated_user
+
 
 @router.post(
 "/users/{user_id}/demote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
@@ -249,7 +254,6 @@ async def read_roles(db: Session = Depends(get_db)):
             RoleAlreadyExistsException: Role already exists. \n
             Exception: All other exception. \n
     """
-
     try:
         roles = RoleCtrl.get_roles(db)
         return roles
@@ -283,6 +287,9 @@ async def update_role(role_code: str, role_in: RoleUpdate, db: Session = Depends
     except RoleNotFoundException as rnf:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(rnf)) from rnf
 
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail=str(uae)) from uae
+
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update role !") from e
 
@@ -313,7 +320,6 @@ async def assign_permissions_to_role(
             RoleNotFoundException: Role not found. \n
             Exception: All other exception. \n
     """
-
     try:
         updated = RoleCtrl.add_permissions_to_role(db, role_code, permissions_in)
         return updated
@@ -321,8 +327,42 @@ async def assign_permissions_to_role(
     except RoleNotFoundException as rnf:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(rnf)) from rnf
 
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail=str(uae)) from uae
+
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to assign permission !") from e
+
+
+@router.get(
+"/roles/{role_code}/permissions", response_model=List[PermissionsOut], status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+    dependencies=[Depends(require_permissions([
+        Permissions.PERMISSION_MANAGE, Permissions.ROLE_MANAGE, Permissions.ROLE_UPDATE
+    ]))],
+)
+async def list_role_permissions(role_code: str, db: Session = Depends(get_db)):
+    """
+        Comments: \n
+            Admin or role with the necessary permissions can read role permissions. \n
+
+        Args: \n
+            db (Session): Session object for the database. \n
+            role_code (str): Role unique identifier. \n
+        Returns: \n
+            permission (List[PermissionOut]): permission list object. \n
+        Raises: \n
+            RoleNotFoundException: Role not found. \n
+            Exception: All other exception. \n
+    """
+    try:
+        permissions = RoleCtrl.get_role_permissions(db, role_code)
+        return permissions
+
+    except RoleNotFoundException as rnf:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(rnf)) from rnf
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to retrieve role's permissions !") from e
 
 
 @router.delete(
@@ -347,6 +387,9 @@ async def delete_role(role_code: str, db: Session = Depends(get_db)):
         if not RoleCtrl.delete_role(db, role_code):
             raise HTTPException(status_code=404, detail="Role not found")
         return None
+
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail=str(uae)) from uae
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to delete role !") from e

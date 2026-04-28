@@ -1,6 +1,6 @@
 import logging
 
-from typing import List, Optional
+from typing import List
 
 from fastapi import Depends, HTTPException, status
 from jose import jwt, JWTError

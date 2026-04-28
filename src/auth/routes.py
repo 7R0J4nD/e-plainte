@@ -2,8 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from sqlalchemy.orm import Session
 
+from core.dependencies import get_current_user
 from core.database import get_db
+
 from utilities.exceptions import UserAlreadyExistsException, TooManyRequestException
+
 from src.auth.schemas import LoginIn, TokenResponse, RefreshIn, ForgotPasswordRequest, ResetPasswordConfirm
 from src.auth.schemas import OTPVerify, OTPRequest
 from src.users.controllers import UserController
@@ -24,7 +27,8 @@ OtpCtrl = OTPController()
 @router.post("/register/otp/send")
 async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
     """
-        Generates and sends an OTP by email for the creation of a new account. \n
+        Comments: \n
+            Generates and sends an OTP by email for the creation of a new account. \n
 
         Args: \n
             payload (OTPRequest): OTPRequest payload for the new account. \n
@@ -36,7 +40,6 @@ async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
             TooManyRequestException: Too many requests sent. \n
             Exception: An error occurred while creating an account. \n
     """
-
     try:
         OtpCtrl.can_register(db, payload.email)
         return dict(message="OTP sent successfully.")
@@ -60,7 +63,8 @@ async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
 @router.post("/register/otp/resend", status_code=status.HTTP_200_OK)
 async def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
     """
-        Resend a new OTP if the waiting time has been respected. \n
+        Comments: \n
+            Resend a new OTP if the waiting time has been respected. \n
 
         Args: \n
             payload (OTPRequest): OTPRequest payload for the new account. \n
@@ -87,15 +91,16 @@ async def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
 @router.post("/register/otp/verify", response_model=TokenResponse)
 async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends(get_db)):
     """
-        Verifies the OTP and creates the user account if the code is valid. \n
+        Comments: \n
+            Verifies the OTP and creates the user account if the code is valid. \n
 
-        If the OTP is valid and within the allowed time window: \n
-            - Creates an empty user account \n
-            - Generates and returns an access/refresh token pair \n
+            If the OTP is valid and within the allowed time window: \n
+                - Creates an empty user account \n
+                - Generates and returns an access/refresh token pair \n
 
-        If the OTP is invalid or expired: \n
-            - Returns a 400 error \n
-            - The user may request a new OTP after the required waiting period \n
+            If the OTP is invalid or expired: \n
+                - Returns a 400 error \n
+                - The user may request a new OTP after the required waiting period \n
 
         Args: \n
             payload (OTPRequest): OTPRequest payload for the new account. \n
@@ -106,7 +111,6 @@ async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends
             HTTPException: Invalid or expired OTP \n
 
     """
-
     is_valid = OtpCtrl.verify_otp(db, payload.email, payload.code)
 
     if not is_valid:
@@ -118,6 +122,18 @@ async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends
 
 @router.post("/login", response_model=TokenResponse)
 async def login(data: LoginIn, db: Session = Depends(get_db)):
+    """
+        Comments: \n
+            Login. \n
+
+        Args: \n
+            data (LoginIn): login data. \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            tokens: access and refresh token returned. \n
+        Raises: \n
+            RequestException: Incorrect credentials. \n
+    """
     user = AuthCtrl.authenticate_user(db, data.email, data.password)
     return AuthCtrl.create_pair_and_store(db, user)
 
@@ -127,8 +143,29 @@ def refresh(
         data: RefreshIn,
         db: Session = Depends(get_db)
 ):
+    """
+    Comments: \n
+        Refresh authentication tokens using a Refresh Token Rotation strategy. \n
+        This endpoint invalidates the old refresh token and issues a brand-new access/refresh token pair to the user. \n
+
+    Args: \n
+        data (RefreshIn): Request body containing the current refresh token. \n
+        db (Session): Database session injected via FastAPI Depends. \n
+
+    Returns: \n
+        TokenResponse: A new set of Access and Refresh tokens. \n
+
+    Raises: \n
+        HTTPException (401): If the token is expired, invalid, or already revoked. \n
+        HTTPException (404): If the associated user no longer exists. \n
+    """
+
     db_token = AuthCtrl.verify_refresh_token_in_db(db, data.refresh_token)
     user = db.query(User).filter(User.id == db_token.user_id).first()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User associated with token not found")
+
     AuthCtrl.revoke_refresh_token(db, db_token)  # rotation
 
     return AuthCtrl.create_pair_and_store(db, user)
@@ -139,22 +176,67 @@ def logout(
         data: RefreshIn,
         db: Session = Depends(get_db)
 ):
+    """
+        Comments: \n
+            Log out the user by revoking their refresh token. \n
+            This endpoint invalidates the provided refresh token in the database,
+            effectively ending the user's session. \n
+
+        Args: \n
+            data (RefreshIn): Request body containing the refresh token to revoke. \n
+            db (Session): Database session. \n
+
+        Returns: \n
+            dict: A confirmation message upon successful revocation. \n
+
+        Raises: \n
+            HTTPException (401): If the refresh token is invalid or already revoked. \n
+    """
     db_token = AuthCtrl.verify_refresh_token_in_db(db, data.refresh_token)
     AuthCtrl.revoke_refresh_token(db, db_token)
 
-    return {"detail": "Refresh token revoked"}
+    return {"detail": "Successfully logged out and token revoked"}
 
 
 @router.post("/logout-all")
 def logout_all(data: RefreshIn, db: Session = Depends(get_db)):
+    """
+        Comments: \n
+            Log out the user from all active sessions and devices. \n
+            This endpoint validates the current refresh token and then revokes
+            EVERY refresh token associated with the user in the database. \n
+
+        Args: \n
+            data (RefreshIn): Request body containing a valid refresh token. \n
+            db (Session): Database session. \n
+
+        Returns: \n
+            dict: A confirmation message indicating all sessions were closed. \n
+
+        Raises: \n
+            HTTPException (401): If the provided refresh token is invalid. \n
+    """
+
     db_token = AuthCtrl.verify_refresh_token_in_db(db, data.refresh_token)
     AuthCtrl.revoke_all_user_tokens(db, db_token.user)
 
-    return {"detail": "Logged out from all devices"}
+    return {"detail": "Successfully logged out from all devices"}
 
 
 @router.get("/me", response_model=UserOut, tags=["Auth"])
-async def me(current_user: User = Depends(AuthCtrl.get_current_user)):
+async def me(current_user: User = Depends(get_current_user)):
+    """
+        Comments: \n
+            Retrieve user own profile by user token. \n
+
+        Args: \n
+            current_user (User): user profile. \n
+        Returns: \n
+            user(User): User object. \n
+        Raises: \n
+            HTTPException(Fail): Fail to load user. \n
+    """
+
     try:
         return current_user
     except Exception as e:
@@ -167,11 +249,21 @@ async def me(current_user: User = Depends(AuthCtrl.get_current_user)):
 @router.put("/me/complete-profile", response_model=UserOut)
 def complete_profile(
         profile_in: UserUpdateProfile,
-        current_user: User = Depends(AuthCtrl.get_current_user),
+        current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
 ):
-    """Finalise l'inscription après validation OTP."""
+    """
+        Comments: \n
+            Complete user sign up. \n
 
+        Args: \n
+            profile_in (UserUpdateProfile): user update profile information. \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            updated_user(User): User profile. \n
+        Raises: \n
+            HTTPException(Not found): User not found. \n
+    """
     updated_user = UserController().update_user_profile(db, current_user.id, profile_in)
     if not updated_user:
         raise HTTPException(status_code=404, detail="User not found !")
@@ -182,8 +274,16 @@ def complete_profile(
 @router.post("/forgot-password", tags=["Auth"], status_code=status.HTTP_200_OK)
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """
-    Étape 1: L'utilisateur a oublié son pass.
-    On vérifie si l'email existe et on envoie un OTP.
+        Comments: \n
+            Check if the email of the user who forgot his password exists, then send an OTP code to that email. \n
+
+        Args: \n
+            payload (ForgotPasswordRequest): ForgotPasswordRequest payload for request password reset. \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            Text-mail: An OTP sent email. \n
+        Raises: \n
+            TooManyRequestException: Too many requests sent. \n
     """
     user = UserCtrl.get_user_by_identifier(db, email=payload.email)
 
@@ -198,14 +298,22 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
             # todo: mais un code de réinitialisation
             OtpCtrl.send_otp(payload.email, otp_code)
 
-
     return {"message": "If this email exists, an OTP has been sent."}
 
 
 @router.post("/reset-password", tags=["Auth"])
 def reset_password(payload: ResetPasswordConfirm, db: Session = Depends(get_db)):
     """
-    Étape 2: L'utilisateur soumet l'OTP et son nouveau mot de passe.
+        Comments: \n
+            Reset password. \n
+
+        Args: \n
+            payload (ResetPasswordConfirm): reset password payload. \n
+            db (Session): Session object for the database. \n
+        Returns: \n
+            Confirmation: password reset successfully or not. \n
+        Raises: \n
+            UserNotFoundException: User not found. \n
     """
     is_otp_valid = OTPController.verify_otp(db, payload.email, payload.otp_code)
 

@@ -1,11 +1,11 @@
-from typing import List, Optional
+from typing import List
 
 from sqlalchemy.orm import Session
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from core.permissions import Permissions, Role
+from core.permissions import Permissions
 from core.database import get_db
-from utilities.dependencies import require_permissions, require_permission, get_current_user
+from core.dependencies import require_permissions, require_permission, get_current_user
 from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 
 from src.auth.controllers import AuthController

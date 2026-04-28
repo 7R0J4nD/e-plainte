@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 
 from core.database import get_db
-from utilities.dependencies import require_role
+from core.dependencies import require_role
 from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 
 from src.auth.controllers import AuthController

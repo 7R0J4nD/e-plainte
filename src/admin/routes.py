@@ -1,11 +1,11 @@
-from typing import List, Optional
+from typing import List
 
 from sqlalchemy.orm import Session
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
-from utilities.dependencies import require_role
-from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
+from core.dependencies import require_role
+from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
 
 #from src.users.controllers import UserController, RoleController
 
@@ -16,10 +16,7 @@ from src.auth.controllers import AuthController
 from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate, OrganizationCompetenceOut, OrganizationCompetenceCreate
 from src.organizations.controllers import OrganizationController, CompetenceController
 
-from src.complaints.controllers import ComplaintCategoryController, ComplaintController
-from src.complaints.schemas import ComplaintCategoryCreate, ComplaintCategoryOut, ComplaintCategoryUpdate
-
-
+from src.complaints.controllers import ComplaintCategoryController
 
 router = APIRouter()
 
@@ -85,6 +82,12 @@ def remove_competence_rule(
     return None
 
 
+@router.get("/organizations/{org_id}/membership", dependencies=[Depends(require_role(["ADMIN"]))], tags=["Admin Organizations"])
+def list_organizations_staff_member(org_id: int, db: Session = Depends(get_db)):
+    """Récupérer les membres d'une organisation."""
+    return OrganizationController.membership(db, org_id)
+
+
 @router.get("/organizations/{org_id}", dependencies=[Depends(require_role(["ADMIN"]))], response_model=OrganizationOut, tags=["Admin Organizations"])
 def get_organization(org_id: int, db: Session = Depends(get_db)):
     """Récupérer les détails d'une organisation spécifique."""
@@ -112,6 +115,7 @@ def update_organization(org_id: int, update_org: OrganizationUpdate, db: Session
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to update organization ! {str(e)}") from e
+
 
 @router.delete("/organizations/{org_id}", dependencies=[Depends(require_role(["ADMIN"]))], status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Organizations"])
 def delete_organization(org_id: int, db: Session = Depends(get_db)):

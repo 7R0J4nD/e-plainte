@@ -138,6 +138,13 @@ class OrganizationController:
             return True
         return False
 
+    @staticmethod
+    def membership(db: Session, org_id: int):
+        db_org = OrganizationController.get_organization(db, org_id)
+
+        return db_org.staff_members
+
+
 
 
 

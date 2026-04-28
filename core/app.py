@@ -4,11 +4,9 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
-from seeders.seed_admin import seed_roles, seed_admin_user, seed_user_user
+from seeders.seed_admin import seed_admin_user, seed_user_user
 from seeders.seed_locations import seed_togo_locations
 from src import router as main_route
-
-from utilities.dependencies import get_current_user
 
 from core.middleware.permission_logging import PermissionLoggingMiddleware
 from core.services.permission_service import PermissionService
