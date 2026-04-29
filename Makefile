@@ -81,3 +81,6 @@ disconnect-postgres:
 
 connecte-own:
 	PGPASSWORD="$(password)" psql -h localhost -U own -d postgres
+
+save-git-credential:
+	git config credential.helper store

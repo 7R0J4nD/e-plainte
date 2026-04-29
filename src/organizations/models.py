@@ -20,7 +20,7 @@ class Organization(Base):
 
     # --- LOCALISATION DYNAMIQUE ---
     # On remplace region_id et prefecture_id par un lien vers l'arbre Location
-    location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
+    location_id = Column(Integer, ForeignKey("locations.id"), nullable=False)
 
     # Relations
     parent = relationship("Organization", remote_side=[id], backref="sub_organizations")

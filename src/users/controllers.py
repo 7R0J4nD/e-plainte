@@ -4,14 +4,12 @@ from sqlalchemy.orm import Session
 
 from pydantic import EmailStr
 
-from utilities.exceptions import (
-    UserAlreadyExistsException, RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException
-)
+from utilities.exceptions import UserAlreadyExistsException, UserNotFoundException
 
 from core.models.permission import Role
 
 from src.users.models import User, Staff
-from src.users.schemas import UserCreate, UserUpdateProfile, RoleCreate, RoleUpdate, PromoteToStaff
+from src.users.schemas import UserCreate, UserUpdateProfile, PromoteToStaff
 
 
 
@@ -37,8 +35,11 @@ class UserController:
         return None
 
     @staticmethod
-    def get_all_users(db: Session, is_active: bool = None):
+    def get_all_users(db: Session, is_active: bool = None, is_system_user: bool = None) -> list[User]:
         query = db.query(User)
+
+        if is_system_user:
+            query = query.filter(User.is_system_user == True)
         if is_active is not None:
             query = query.filter(User.is_active == is_active)
         return query.all()
@@ -94,12 +95,12 @@ class UserController:
     @staticmethod
     def soft_delete_user(db: Session, user_id: str) -> bool:
         """Marque l'utilisateur comme supprimé sans effacer les données."""
-        db_user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+        db_user = db.query(User).filter(User.id == user_id, User.deleted_at is None).first()
         if not db_user:
             return False
 
         db_user.is_active = False
-        db_user.deleted_at = datetime.utcnow()
+        db_user.deleted_at = datetime.now()
 
         db.commit()
         return True
@@ -139,15 +140,17 @@ class UserController:
             new_staff = Staff(
                 user_id=user.id,
                 status=data.status,
-                hiring_date=data.hiring_date or datetime.utcnow()
+                organization_id=data.organization_id,
+                hiring_date=data.hiring_date or datetime.now()
             )
             db.add(new_staff)
             # Optionnel : On change son rôle en 'AGENT' ou 'STAFF'
-            user.role_code = "AGENT"
+            # :todo Affectation de role dynamique pour un nouveau staff
+            #user.role_code = "AGENT"
         else:
             # S'il existait déjà (ex: ancien employé), on le réactive
-            user.staff_profile.status = "active"
-            user.staff_profile.hiring_date = data.hiring_date or datetime.utcnow()
+            user.staff_profile.status = "ACTIVE"
+            user.staff_profile.hiring_date = data.hiring_date or datetime.now()
 
         db.commit()
         db.refresh(user)

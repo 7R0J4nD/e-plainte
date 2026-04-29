@@ -20,6 +20,7 @@ class Resource(str, Enum):
     LOCATION = "location"
     COMPLAINT_CATEGORY = "complaint_category"
     COMPLAINT = "complaint"
+    ORGANIZATION = "organization"
 
 
 class Action(str, Enum):
@@ -88,6 +89,13 @@ class Permissions:
     COMPLAINT_DELETE = f"{Resource.COMPLAINT.value}:{Action.DELETE.value}"
     COMPLAINT_MANAGE = f"{Resource.COMPLAINT.value}:{Action.MANAGE.value}"
 
+    # --- ORGANIZATION ---
+    ORG_CREATE = f"{Resource.ORGANIZATION.value}:{Action.CREATE.value}"
+    ORG_READ = f"{Resource.ORGANIZATION.value}:{Action.READ.value}"
+    ORG_UPDATE = f"{Resource.ORGANIZATION.value}:{Action.UPDATE.value}"
+    ORG_DELETE = f"{Resource.ORGANIZATION.value}:{Action.DELETE.value}"
+    ORG_MANAGE = f"{Resource.ORGANIZATION.value}:{Action.MANAGE.value}"
+
     @classmethod
     def get_all(cls):
         """Retourne la liste de toutes les permissions définies explicitement dans la classe"""
@@ -112,7 +120,8 @@ ROLE_PERMISSIONS = [
             Permissions.LOCATION_TYPE_MANAGE,
             Permissions.LOCATION_MANAGE,
             Permissions.COMPLAINT_CAT_MANAGE,
-            Permissions.COMPLAINT_MANAGE
+            Permissions.COMPLAINT_MANAGE,
+            Permissions.ORG_MANAGE
         ],
         "description": "Full system access with this role.",
     },

@@ -4,10 +4,10 @@ from sqlalchemy.orm import Session
 from utilities.exceptions import RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException, InvalidPermissionCodeException, UnprocessableActionException
 
 from core.models.permission import Role, Permission
-from core.schemas.role import RolePermissionsUpdate
+from core.schemas.role import RolePermissionsUpdate, RoleCreate, RoleUpdate
 
 from src.users.controllers import UserController
-from src.users.schemas import RoleCreate, RoleUpdate
+
 
 
 
@@ -63,6 +63,7 @@ class RoleController:
         if code == "ADMIN" or code == "USER":
             raise UnprocessableActionException("Access denied xxx !!! Why do you want to delete this role ?")
 
+        # :todo si au moins un utilisateur a un role, on empêche la suppression du rôle.
         db_role = db.query(Role).filter(Role.code == code.upper()).first()
         if db_role:
             db.delete(db_role)

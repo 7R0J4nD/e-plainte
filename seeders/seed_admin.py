@@ -43,6 +43,7 @@ def seed_admin_user(db: Session):
 
         # todo: replace static access with .env access
         new_admin = User(
+            is_system_user=True,
             email=admin_email,
             first_name="Admin",
             last_name="System",
@@ -68,6 +69,7 @@ def seed_user_user(db: Session):
 
         # todo: replace static access with .env access
         new_user = User(
+            is_system_user=True,
             email=user_email,
             first_name="User",
             last_name="System",

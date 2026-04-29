@@ -33,7 +33,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
-def _now(): return datetime.utcnow()
+def _now(): return datetime.now()
 
 
 

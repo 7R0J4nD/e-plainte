@@ -38,6 +38,8 @@ class User(Base):
 
     staff_profile = relationship("Staff", back_populates="user", uselist=False, cascade="all, delete-orphan")
 
+    is_system_user = Column(Boolean, default=False)
+
     def verify_password(self, plain_password: str) -> bool:
         """Vérifie si le mot de passe correspond au hash stocké."""
         return pwd_context.verify(plain_password, self.hashed_password)
@@ -65,10 +67,12 @@ class Staff(Base):
     leaving_date = Column(DateTime(timezone=True), server_default=func.now())
     status = Column(Enum(StaffStatus), default=StaffStatus.ACTIVE, nullable=False)  # e.g., 'ACTIVE', 'ON_LEAVE'
 
-    location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
     user_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)
-    organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=True)
+    organization_id = Column(Integer, ForeignKey("organizations.id"), nullable=False)
 
     user = relationship("User", back_populates="staff_profile")
     organization = relationship("Organization", back_populates="staff_members")
-    location = relationship("Location")
+
+    # supprimé pour le moment, je ne vois pas trop l'importance
+    # location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
+    #location = relationship("Location")

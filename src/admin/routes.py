@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from core.database import get_db
-from core.dependencies import require_role
+from core.dependencies import require_permissions, require_role
+from core.permissions import Permissions
 from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
 
 #from src.users.controllers import UserController, RoleController
@@ -36,7 +37,7 @@ ComplaintCCtrl = ComplaintCategoryController()
 """
                 ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS
 """
-@router.post("/organizations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=OrganizationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Organizations"])
+@router.post("/organizations", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_CREATE]))], response_model=OrganizationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Organizations"])
 def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db)):
     """Créer un nouvel organe de gestion (Réservé aux admins en théorie)."""
 
@@ -50,7 +51,7 @@ def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create organization !") from e
 
 
-@router.get("/organizations", dependencies=[Depends(require_role(["ADMIN"]))], response_model=List[OrganizationOut], tags=["Admin Organizations"])
+@router.get("/organizations", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ]))], response_model=List[OrganizationOut], tags=["Admin Organizations"])
 def list_organizations(db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
     return OrganizationController.get_all(db)
@@ -82,7 +83,7 @@ def remove_competence_rule(
     return None
 
 
-@router.get("/organizations/{org_id}/membership", dependencies=[Depends(require_role(["ADMIN"]))], tags=["Admin Organizations"])
+@router.get("/organizations/{org_id}/membership", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ, Permissions.USER_READ]))], tags=["Admin Organizations"])
 def list_organizations_staff_member(org_id: int, db: Session = Depends(get_db)):
     """Récupérer les membres d'une organisation."""
     return OrganizationController.membership(db, org_id)

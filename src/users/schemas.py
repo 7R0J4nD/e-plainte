@@ -6,39 +6,6 @@ from .models import StaffStatus
 
 
 #
-#   ROLES SCHEMAS
-#
-class RoleBase(BaseModel):
-    code: str
-    label: str
-    description: Optional[str] = None
-
-
-class RoleCreate(RoleBase):
-    pass
-
-
-class RoleUpdate(BaseModel):
-    label: Optional[str] = None
-    description: Optional[str] = None
-
-
-class RoleOut(RoleBase):
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class UserRoleOut(RoleBase):
-    pass
-
-
-class UserRoleUpdate(BaseModel):
-    role: str
-
-
-#
 #   STAFF SCHEMAS
 #
 class PromoteToStaff(BaseModel):
@@ -50,6 +17,7 @@ class PromoteToStaff(BaseModel):
 class StaffProfileOut(BaseModel):
     hiring_date: datetime
     status: str
+    organization_id: int
     class Config:
         from_attributes = True
 
@@ -81,6 +49,7 @@ class UserOut(BaseModel):
     last_name: Optional[str]
     is_active: bool
     is_profile_completed: bool
+    role_code: str
     staff_profile: Optional[StaffProfileOut] = None  # None if user isn't Staff member
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None

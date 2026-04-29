@@ -6,7 +6,7 @@ from core.database import get_db
 from core.permissions import Permissions
 from core.services.role import RoleController
 from core.services.permission_service import PermissionService
-from core.schemas.role import RolePermissionsUpdate, PermissionsOut
+from core.schemas.role import RolePermissionsUpdate, PermissionsOut, RoleCreate, RoleUpdate, RoleOut, UserRoleUpdate, UserRoleOut
 
 from core.dependencies import require_permissions
 from utilities.exceptions import (
@@ -15,7 +15,7 @@ from utilities.exceptions import (
 )
 
 from src.users.controllers import UserController
-from src.users.schemas import UserOut, RoleOut, RoleCreate, RoleUpdate, PromoteToStaff, UserRoleUpdate, UserRoleOut
+from src.users.schemas import UserOut, PromoteToStaff
 
 
 
@@ -30,13 +30,13 @@ RoleCtrl = RoleController()
 
 """
                 ADMIN ROUTES WHO CAN MANAGE USERS
-                    --- LOCATIONS ENDPOINTS ---
+                    --- USERS ENDPOINTS ---
 """
 @router.get(
 "/users", dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
     response_model=list[UserOut], status_code=status.HTTP_200_OK, tags=["Admin Users"],
 )
-async def read_users(db: Session = Depends(get_db), is_active: bool = None):
+async def read_users(db: Session = Depends(get_db), is_active: bool = None, is_system_user: bool = None):
     """
         Retrieve all users. \n
 
@@ -49,7 +49,7 @@ async def read_users(db: Session = Depends(get_db), is_active: bool = None):
             Exception: All internal error. \n
     """
     try:
-        users = UserCtrl.get_all_users(db, is_active)
+        users = UserCtrl.get_all_users(db, is_active, is_system_user)
         return users
 
     except Exception as e:
@@ -90,6 +90,7 @@ async def read_user(db: Session = Depends(get_db), user_id: str = None):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve user ! {str(e)}") from e
 
 
+# :todo à dégager peut-être...
 @router.get(
 "/users/{user_id}/role", response_model=UserRoleOut, status_code=status.HTTP_200_OK, tags=["Admin Users"],
     dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
