@@ -2,7 +2,7 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from utilities.exceptions import RessourceNotFoundException
+from core.exceptions import RessourceNotFoundException
 from core.database import get_db
 from src.locations.controllers import LocationController
 from src.locations.schemas import LocationOut, LocationTreeOut

@@ -9,7 +9,7 @@ from core.services.permission_service import PermissionService
 from core.schemas.role import RolePermissionsUpdate, PermissionsOut, RoleCreate, RoleUpdate, RoleOut, UserRoleUpdate, UserRoleOut
 
 from core.dependencies import require_permissions
-from utilities.exceptions import (
+from core.exceptions import (
     UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceNotFoundException,
     UnprocessableActionException
 )
@@ -89,14 +89,14 @@ async def read_user(db: Session = Depends(get_db), user_id: str = None):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve user ! {str(e)}") from e
 
-
+"""
 # :todo à dégager peut-être...
 @router.get(
 "/users/{user_id}/role", response_model=UserRoleOut, status_code=status.HTTP_200_OK, tags=["Admin Users"],
     dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
 )
 async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
-    """
+    
         Retrieve user by id and return user's role. \n
 
         Args: \n
@@ -107,7 +107,7 @@ async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
         Raises: \n
             RessourceNotFoundException: User not found. \n
             Exception: All other exception. \n
-    """
+    
     try:
         return UserCtrl.retrieve_user_role(db, user_id)
 
@@ -117,7 +117,7 @@ async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve user's role ! {str(e)}") from e
-
+"""
 
 @router.patch(
     "/users/{user_id}/role", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Users"],
@@ -155,7 +155,7 @@ async def update_user_role(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update user's role !") from e
 
-
+# :TODO ADMIN AND USER SYSTEM CAN NOT BE PROMOTED
 @router.post(
 "/users/{user_id}/promote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
     dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_CREATE]))],

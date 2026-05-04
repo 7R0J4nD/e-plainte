@@ -5,6 +5,7 @@ from typing import List
 from fastapi import Depends, HTTPException, status
 from jose import jwt, JWTError
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from core.config import settings
@@ -83,6 +84,18 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token"
         )
+
+
+def get_user(user_id: str, db: Session) -> User:
+    return db.query(User).filter(User.id == user_id).first()
+
+
+
+def check_users_existence(db: Session, users_id: list[str]):
+    if not users_id:
+        return []
+
+    return  db.execute(select(User).where(User.id.in_(users_id))).scalars().first()
 
 
 def get_user_permissions(user: User, db: Session) -> List[str]:

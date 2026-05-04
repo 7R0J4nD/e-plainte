@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from src.locations.models import Location
 from .models import Organization, OrganizationCompetence
 from .schemas import OrganizationCreate, OrganizationUpdate, OrganizationCompetenceCreate
-from utilities.exceptions import RessourceNotFoundException, RessourceAlreadyExistsException
+from core.exceptions import RessourceNotFoundException, RessourceAlreadyExistsException
 
 
 

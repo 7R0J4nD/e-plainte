@@ -1,7 +1,7 @@
 
 from sqlalchemy.orm import Session
 
-from utilities.exceptions import RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException, InvalidPermissionCodeException, UnprocessableActionException
+from core.exceptions import RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException, InvalidPermissionCodeException, UnprocessableActionException
 
 from core.models.permission import Role, Permission
 from core.schemas.role import RolePermissionsUpdate, RoleCreate, RoleUpdate
@@ -80,6 +80,9 @@ class RoleController:
 
         if not db_user:
             raise UserNotFoundException
+
+        if db_user.is_system_user:
+            raise UnprocessableActionException("Access denied xxx !!! Missing authorization to change this system user's role.")
 
         db_user.role_code = code
         db.commit()

@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from src.auth.controllers import AuthController
 from src.complaints.controllers import ComplaintController, AttachmentController, FollowUpController, ComplaintCategoryController
-from src.complaints.schemas import ComplaintOut, ComplaintInput, TimelineCreate, TimelineOut, ComplaintAnonymousCreate, FollowUpUpdate, ComplaintCategoryOut
+from src.complaints.schemas import ComplaintOut, ComplaintInput, TimelineCreate, TimelineOut, FollowUpUpdate, ComplaintCategoryOut
 from src.complaints.models import AttachmentType
-from utilities.exceptions import RessourceNotFoundException
+from core.exceptions import RessourceNotFoundException
 
 router = APIRouter()
 
@@ -92,7 +92,7 @@ def close_complaint_by_citizen(
     Permet à un citoyen de cloturer sa plainte via la référence.
     """
     try:
-        return ComplaintCtrl.closed_complaint(db, reference)
+        return ComplaintCtrl.close_complaint(db, reference)
 
     except RessourceNotFoundException as rnf:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(rnf))

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from core.dependencies import get_current_user
 from core.database import get_db
 
-from utilities.exceptions import UserAlreadyExistsException, TooManyRequestException
+from core.exceptions import UserAlreadyExistsException, TooManyRequestException
 
 from src.auth.schemas import LoginIn, TokenResponse, RefreshIn, ForgotPasswordRequest, ResetPasswordConfirm
 from src.auth.schemas import OTPVerify, OTPRequest

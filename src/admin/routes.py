@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from core.database import get_db
 from core.dependencies import require_permissions, require_role
 from core.permissions import Permissions
-from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
+from core.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException
 
 #from src.users.controllers import UserController, RoleController
 

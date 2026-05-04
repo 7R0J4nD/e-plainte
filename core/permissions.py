@@ -24,7 +24,9 @@ class Resource(str, Enum):
 
 
 class Action(str, Enum):
+    ASSIGN = "assign"
     CREATE = "create"
+    FOLLOW_UP = "follow_up"
     READ = "read"
     UPDATE = "update"
     DELETE = "delete"
@@ -82,8 +84,10 @@ class Permissions:
     COMPLAINT_CAT_DELETE = f"{Resource.COMPLAINT_CATEGORY.value}:{Action.DELETE.value}"
     COMPLAINT_CAT_MANAGE = f"{Resource.COMPLAINT_CATEGORY.value}:{Action.MANAGE.value}"
 
-    # --- COMPLAINT CATEGORY ---
+    # --- COMPLAINT ---
+    COMPLAINT_ASSIGN = f"{Resource.COMPLAINT.value}:{Action.ASSIGN.value}"
     COMPLAINT_CREATE = f"{Resource.COMPLAINT.value}:{Action.CREATE.value}"
+    COMPLAINT_FOLLOW_UP = f"{Resource.COMPLAINT.value}:{Action.FOLLOW_UP.value}"
     COMPLAINT_READ = f"{Resource.COMPLAINT.value}:{Action.READ.value}"
     COMPLAINT_UPDATE = f"{Resource.COMPLAINT.value}:{Action.UPDATE.value}"
     COMPLAINT_DELETE = f"{Resource.COMPLAINT.value}:{Action.DELETE.value}"

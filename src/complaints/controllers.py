@@ -6,17 +6,14 @@ from fastapi import UploadFile, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import extract
 
-from core.permissions import Role
+from core.dependencies import get_user_permissions, check_users_existence
+from core.permissions import Role, Permissions
 from core.storage import save_upload_file
-from utilities.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
+from core.exceptions import RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 
 from .models import Complaint, ComplaintStatus, ComplaintCategory, ComplaintAttachment, ComplaintTimeline, ComplaintFollowUp, AttachmentType
 from src.organizations.controllers import OrganizationController
 from .schemas import ComplaintCategoryCreate, ComplaintCategoryUpdate, TimelineCreate
-
-from src.organizations.models import Organization
-
-
 
 
 class ComplaintCategoryController:
@@ -162,8 +159,40 @@ class ComplaintController:
         complaint = ComplaintController.get_complaint_by_reference(db, reference)
         pass
 
+
     @staticmethod
-    def closed_complaint(db: Session, reference: str):
+    def _check_permission(db, staff_members_id: list[str]) -> bool:
+        required_permissions = [Permissions.COMPLAINT_READ, Permissions.COMPLAINT_FOLLOW_UP]
+        auth_users = []
+
+        users = check_users_existence(db, staff_members_id)
+        for user in users:
+            user_permissions = set(get_user_permissions(user, db))
+
+            if set(required_permissions) == user_permissions:
+                auth_users.append(user)
+
+        return auth_users
+
+
+    @staticmethod
+    def assign_complaint_to_staff_members(db: Session, complaint_id, current_staff_user, staff_members_id: list[str]):
+        db_complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+
+        if not db_complaint:
+            raise
+
+
+        # find org
+        # find complaint
+        # verification complaint_org == org
+        # verifier user has permission to followup
+        # verifier user est dans le meme org que la plainte
+        #
+        pass
+
+    @staticmethod
+    def close_complaint(db: Session, reference: str):
         complaint = ComplaintController.get_complaint_by_reference(db, reference)
         complaint.status = ComplaintStatus.CLOSED
 

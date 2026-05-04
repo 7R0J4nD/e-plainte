@@ -1,10 +1,9 @@
 
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import and_
 from typing import Optional
 from fastapi import HTTPException, status
 
-from utilities.exceptions import (
+from core.exceptions import (
     RessourceAlreadyExistsException, RessourceNotFoundException, UnprocessableActionException
 )
 from src.locations.models import Location, LocationType
@@ -156,7 +155,7 @@ class LocationController:
             raise RessourceNotFoundException(f"Location type {type_id} not found !")
 
         if parent_id is None:
-            # Seul le niveau 1 peut ne pas avoir de parent
+            # seul le niveau 1 peut ne pas avoir de parent
             if location_type.level != 1:
                 raise ValueError(f"Parent ID is required for level {location_type.level} locations")
 
@@ -194,7 +193,7 @@ class LocationController:
 
         existing = query.first()
         if existing:
-            location_type = db.query(LocationType).filter(LocationType.id == type_id).first()
+            location_type: Location = db.query(LocationType).filter(LocationType.id == type_id).first()
             raise ValueError(f"Code '{code}' already exists for this {location_type.name_en}.")
 
     @staticmethod
@@ -399,4 +398,18 @@ class LocationController:
         db.commit()
         return {"message": "Location supprimée avec succès"}
 
+    @staticmethod
+    def hard_delete(db: Session, location_id: int, confirmation: bool = False):
+        location = LocationController.get_by_id(db, location_id)
+
+        if not location:
+            raise RessourceNotFoundException("Location not found !")
+
+        if confirmation:
+            db.delete(location)
+            db.commit()
+
+            return None
+
+        raise UnprocessableActionException("Confirmation required !")
 

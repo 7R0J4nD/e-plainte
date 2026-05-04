@@ -17,7 +17,7 @@ from sqlalchemy import desc
 from core.config import settings
 from core.database import get_db
 from core.extensions import send_email
-from utilities.exceptions import UserAlreadyExistsException, TooManyRequestException
+from core.exceptions import UserAlreadyExistsException, TooManyRequestException
 from src.users.models import User
 from src.auth.models import OTPCode, RefreshToken
 from src.users.controllers import UserController
