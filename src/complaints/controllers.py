@@ -193,6 +193,13 @@ class ComplaintController:
         if not db_complaint:
             raise RessourceNotFoundException
 
+        # 2. Vérifier le profil de l'utilisateur actuel (CORRECTION ICI)
+        # On récupère le profil de manière sécurisée
+        current_profile = getattr(current_staff_user, 'staff_profile', None)
+
+        if not current_profile:
+            raise UnprocessableActionException("Your user account has no staff profile.")
+
         # 2. Vérifier que l'utilisateur actuel appartient à l'organisation de la plainte
         if db_complaint.organization_id != current_staff_user.staff_profile.organization_id:
             raise UnprocessableActionException(
