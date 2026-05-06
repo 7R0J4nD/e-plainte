@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from pydantic import EmailStr
 
-from core.exceptions import UserAlreadyExistsException, UserNotFoundException
+from core.exceptions import UserAlreadyExistsException, UserNotFoundException, UnprocessableActionException
 
 from core.models.permission import Role
 
@@ -135,6 +135,9 @@ class UserController:
         if not user:
             return None
 
+        if user.is_system_user:
+            raise UnprocessableActionException("Not authorized ! System users can't be promote to staff.")
+
         # Si le profil staff n'existe pas, on le crée
         if not user.staff_profile:
             new_staff = Staff(
@@ -160,6 +163,13 @@ class UserController:
     def demote_from_staff(db: Session, user_id: str):
         """Retire le statut de personnel (devient simple utilisateur)."""
         user = db.query(User).filter(User.id == user_id).first()
+
+        if not user:
+            return None
+
+        if user.is_system_user:
+            raise UnprocessableActionException("Not authorized ! System users can't be demote to staff.")
+
         if user and user.staff_profile:
             # Option A : On supprime le profil (Hard demote)
             # db.delete(user.staff_profile)

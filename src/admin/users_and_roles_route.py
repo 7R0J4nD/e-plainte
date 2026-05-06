@@ -6,7 +6,7 @@ from core.database import get_db
 from core.permissions import Permissions
 from core.services.role import RoleController
 from core.services.permission_service import PermissionService
-from core.schemas.role import RolePermissionsUpdate, PermissionsOut, RoleCreate, RoleUpdate, RoleOut, UserRoleUpdate, UserRoleOut
+from core.schemas.role import RolePermissionsUpdate, PermissionsOut, RoleCreate, RoleUpdate, RoleOut, UserRoleUpdate
 
 from core.dependencies import require_permissions
 from core.exceptions import (
@@ -89,35 +89,6 @@ async def read_user(db: Session = Depends(get_db), user_id: str = None):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve user ! {str(e)}") from e
 
-"""
-# :todo à dégager peut-être...
-@router.get(
-"/users/{user_id}/role", response_model=UserRoleOut, status_code=status.HTTP_200_OK, tags=["Admin Users"],
-    dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
-)
-async def read_user_role(db: Session = Depends(get_db), user_id: str = None):
-    
-        Retrieve user by id and return user's role. \n
-
-        Args: \n
-            db (Session): Session object for the database. \n
-            user_id (str): User's id. \n
-        Returns: \n
-            Role (UserRoleOut): User role object. \n
-        Raises: \n
-            RessourceNotFoundException: User not found. \n
-            Exception: All other exception. \n
-    
-    try:
-        return UserCtrl.retrieve_user_role(db, user_id)
-
-    except RessourceNotFoundException as rnf:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(rnf)) from rnf
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve user's role ! {str(e)}") from e
-"""
 
 @router.patch(
     "/users/{user_id}/role", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Users"],
@@ -155,7 +126,7 @@ async def update_user_role(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update user's role !") from e
 
-# :TODO ADMIN AND USER SYSTEM CAN NOT BE PROMOTED
+
 @router.post(
 "/users/{user_id}/promote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
     dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_CREATE]))],

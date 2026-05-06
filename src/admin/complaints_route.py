@@ -1,7 +1,7 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
-from fastapi import APIRouter, Depends, HTTPException, status, Body
+from fastapi import APIRouter, Depends, HTTPException, status, Body, Query
 
 from core.permissions import Permissions
 from core.database import get_db
@@ -10,8 +10,9 @@ from core.exceptions import RessourceAlreadyExistsException, RessourceNotFoundEx
 
 from src.auth.controllers import AuthController
 
-from src.complaints.controllers import ComplaintCategoryController, ComplaintController
-from src.complaints.schemas import ComplaintCategoryCreate, ComplaintCategoryOut, ComplaintCategoryUpdate, ComplaintOut, ComplaintInput
+from src.complaints.controllers import ComplaintCategoryController, ComplaintController, FollowUpController
+from src.complaints.models import ComplaintStatus
+from src.complaints.schemas import ComplaintCategoryCreate, ComplaintCategoryOut, ComplaintCategoryUpdate, ComplaintOut, ComplaintInput, FollowUpUpdate
 
 
 
@@ -21,6 +22,7 @@ router = APIRouter()
 AuthCtrl = AuthController()
 ComplaintCCtrl = ComplaintCategoryController()
 ComplaintCtrl = ComplaintController()
+complaintFCtrl = FollowUpController()
 
 
 
@@ -102,6 +104,40 @@ async def create_auth_complaint(
                             detail=f"Failed to create complaint ! {str(e)}") from e
 
 
+@router.get(
+"/complaints/assigned", response_model=list[ComplaintOut], status_code=status.HTTP_200_OK, tags=["Admin Complaints"],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_MANAGE, Permissions.COMPLAINT_READ]))]
+)
+def get_staff_member_assigned_complaints(
+    page: int = Query(1, ge=1, description="Page number"),
+    page_size: int = Query(10, ge=1, le=100, description="Complaint number by page"),
+    complaint_status: Optional[ComplaintStatus] = Query(None, description="Filter by status (PENDING, IN_PROGRESS, etc.)"),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    """
+    Récupère la liste des plaintes assignées au membre du staff connecté.
+    Possibilité de filtrer par statut.
+    """
+    try:
+        complaints = ComplaintCtrl.staff_member_assigned_complaints(
+            db=db,
+            current_user=current_user,
+            status=complaint_status,
+            page=page,
+            page_size=page_size
+        )
+
+        return complaints
+
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(uae)) from uae
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Failed to retrieve complaints ! {str(e)}") from e
+
+
 @router.post(
 "/complaints/{complaint_id}/assign",
     response_model=ComplaintOut, status_code=status.HTTP_200_OK, tags=["Admin Complaints"],
@@ -145,6 +181,35 @@ def assign_complaint_followup_to_staff_members(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                             detail=f"Failed to create complaint ! {str(e)}") from e
+
+
+@router.patch(
+"/complaints/{complaint_id}/follow-up", response_model=FollowUpUpdate, tags=["Admin Complaints"],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_READ, Permissions.COMPLAINT_FOLLOW_UP]))],
+)
+def update_complaint_status_and_followup(
+    complaint_id: int,
+    data: FollowUpUpdate,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """
+    Permet à l'agent de remplir le dossier de suivi (conciliation, PV, clôture).
+    """
+    try:
+        update_data = data.model_dump(exclude_unset=True)
+        return complaintFCtrl.update_follow_up(db, complaint_id, update_data, current_user)
+
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(uae)) from uae
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Failed to follow-up complaint ! {str(e)}") from e
+
+
+
+
 
 """
                 ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS

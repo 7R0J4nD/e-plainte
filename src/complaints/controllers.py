@@ -161,35 +161,100 @@ class ComplaintController:
 
 
     @staticmethod
-    def _check_permission(db, staff_members_id: list[str]) -> bool:
-        required_permissions = [Permissions.COMPLAINT_READ, Permissions.COMPLAINT_FOLLOW_UP]
+    def _check_permission(db: Session, staff_members_id: list[str]):
+        required_permissions = {Permissions.COMPLAINT_READ, Permissions.COMPLAINT_FOLLOW_UP}
         auth_users = []
 
         users = check_users_existence(db, staff_members_id)
         for user in users:
             user_permissions = set(get_user_permissions(user, db))
 
-            if set(required_permissions) == user_permissions:
+            # Utiliser issuperset (>=) pour vérifier que l'utilisateur a AU MOINS ces permissions
+            if user_permissions.issuperset(required_permissions):
                 auth_users.append(user)
 
         return auth_users
 
 
     @staticmethod
-    def assign_complaint_to_staff_members(db: Session, complaint_id, current_staff_user, staff_members_id: list[str]):
-        db_complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
-
-        if not db_complaint:
-            raise
-
+    def assign_complaint_to_staff_members(db: Session, complaint_id: int, current_staff_user, staff_members_id: list[str]):
 
         # find org
         # find complaint
         # verification complaint_org == org
         # verifier user has permission to followup
         # verifier user est dans le meme org que la plainte
-        #
-        pass
+
+        # 1. Trouver la plainte
+        db_complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+        if not db_complaint:
+            raise RessourceNotFoundException
+
+        # 2. Vérifier que l'utilisateur actuel appartient à l'organisation de la plainte
+        if db_complaint.organization_id != current_staff_user.staff_profile.organization_id:
+            raise UnprocessableActionException(
+                "You are not authorized, you belong to a different organization than the one assigned to the complaint."
+            )
+
+        # 3. Vérifier les permissions et l'existence des membres cibles
+        # Note : On filtre aussi pour s'assurer que les membres assignés sont dans la même organisation
+        authorized_staff = ComplaintController._check_permission(db, staff_members_id)
+
+        valid_staff_to_assign = [
+            s for s in authorized_staff
+            if s.staff_profile.organization_id == db_complaint.organization_id
+        ]
+
+        if not valid_staff_to_assign:
+            raise UnprocessableActionException("No valid or authorized user found.")
+
+        # 4. Assignation (Logique métier)
+        # Exemple : mise à jour d'une table d'association ou d'un champ staff_id
+        db_complaint.assigned_staff.extend(valid_staff_to_assign)
+
+        db_complaint.status = ComplaintStatus.RECEIVED
+
+        db.commit()
+        db.refresh(db_complaint)
+
+        return db_complaint
+
+    @staticmethod
+    def staff_member_assigned_complaints(
+            db: Session,
+            current_user,
+            status: ComplaintStatus = None,
+            page: int = 1,
+            page_size: int = 10
+    ):
+        # 1. Vérifier si l'utilisateur est bien un staff
+        if not current_user.staff_profile:
+            raise UnprocessableActionException(
+                "You are not authorized."
+            )
+
+        # 2. Construction de la requête de base
+        query = db.query(Complaint).filter(
+            Complaint.assigned_staff.any(id=current_user.id)
+        )
+
+        # 3. Ajout du filtre de statut si spécifié
+        if status:
+            query = query.filter(Complaint.status == status)
+
+        # 4. Tri par date (le plus récent en premier), optionnel mais recommandé
+        query = query.order_by(Complaint.created_at.desc())
+
+        # 5. Calcul du décalage (offset)
+        # Si page 1 : (1-1)*10 = 0 (on commence au début)
+        # Si page 2 : (2-1)*10 = 10 (on saute les 10 premiers)
+        offset = (page - 1) * page_size
+
+        # 6. Application de la pagination
+        complaints = query.offset(offset).limit(page_size).all()
+
+        return complaints
+
 
     @staticmethod
     def close_complaint(db: Session, reference: str):
@@ -243,7 +308,7 @@ class AttachmentController:
 
         complaint = ComplaintController.get_complaint_by_reference(db, reference)
 
-        # Sécurité simple : Seul l'auteur ou le staff à qui est attribuée la plainte peut ajouter des pièces jointes
+        # Sécurité simple : seul l'auteur ou le staff à qui est attribuée la plainte peut ajouter des pièces jointes
         # todo : and current_user.role_code != "AGENT" verification de l'agent
 
         # if complaint.citizen_id != current_user.id :
@@ -273,13 +338,18 @@ class AttachmentController:
 
 class FollowUpController:
     @staticmethod
-    def update_follow_up(db: Session, reference: str, data: dict):
+    def update_follow_up(db: Session, complaint_id: int, data: dict, current_user):
         """
         Met à jour le dossier de suivi et synchronise le statut de la plainte.
         """
-        complaint = db.query(Complaint).filter(Complaint.reference == reference).first()
+        complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
         if not complaint:
-            raise HTTPException(status_code=404, detail="Complaint non existant")
+            raise RessourceNotFoundException
+
+        if current_user.id not in [staff.id for staff in complaint.assigned_staff]:
+            raise UnprocessableActionException(
+                "Access denied: you are not authorized as the assigned party to this complaint."
+            )
 
         follow_up = db.query(ComplaintFollowUp).filter(ComplaintFollowUp.complaint_id == complaint.id).first()
 
@@ -290,11 +360,10 @@ class FollowUpController:
 
         # Mise à jour dynamique des champs fournis
         for key, value in data.items():
-            setattr(follow_up, key, value)
+            if hasattr(follow_up, key):
+                setattr(follow_up, key, value)
 
         # --- Logique de synchronisation de statut ---
-        complaint = db.query(Complaint).filter(Complaint.id == complaint.id).first()
-
         if follow_up.date_cloture:
             complaint.status = "RESOLVED"
         elif follow_up.date_seance_conciliation or follow_up.info_complementaire_requise:
@@ -302,6 +371,11 @@ class FollowUpController:
         elif follow_up.assignation_niveau_superieur:
             complaint.status = "ESCALATED"
 
-        db.commit()
-        db.refresh(follow_up)
+        try:
+            db.commit()
+            db.refresh(follow_up)
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(status_code=500, detail=f"Erreur lors de la sauvegarde {str(e)}")
+
         return follow_up

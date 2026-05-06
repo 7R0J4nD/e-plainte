@@ -1,6 +1,6 @@
 import phonenumbers
 
-from sqlalchemy import Column, String, ForeignKey, Integer, Text, DateTime, Enum, func, Boolean, Interval
+from sqlalchemy import Column, String, ForeignKey, Integer, Text, DateTime, Enum, func, Boolean, Interval, Table
 from sqlalchemy.orm import relationship, validates
 import enum
 from core.database import Base
@@ -35,6 +35,7 @@ class ComplaintStatus(str, enum.Enum):
     PENDING = "PENDING"  # Reçue, non traitée
     RECEIVED = "RECEIVED"  # En cours d'analyse
     IN_PROGRESS = "IN_PROGRESS"  # En cours de résolution
+    ESCALATED = "ESCALATED" # Niveau supérieur
     RESOLVED = "RESOLVED"  # Résolue
     CLOSED = "CLOSED"
     REJECTED = "REJECTED"  # Rejetée/Invalide
@@ -54,6 +55,20 @@ class CanalType(str, enum.Enum):
 class FormatType(str, enum.Enum):
     TEXT = "TEXT"
     AUDIO = "AUDIO"
+
+
+
+
+
+complaint_staff_pivot = Table(
+    "complaint_staff",
+    Base.metadata,
+    Column("complaint_id", ForeignKey("complaints.id")),
+    Column("user_id", ForeignKey("users.id"))
+)
+
+
+
 
 
 
@@ -202,6 +217,9 @@ class Complaint(Base):
     # Relations
     # todo:
     staff = relationship("User", foreign_keys=[staff_writer_id])
+
+    # Là, assigned_staff devient une liste, et .any() fonctionnera !
+    assigned_staff = relationship("User", secondary=complaint_staff_pivot)
 
     location = relationship("Location", back_populates="complaints")
     category = relationship("ComplaintCategory")

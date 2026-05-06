@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from src.auth.controllers import AuthController
-from src.complaints.controllers import ComplaintController, AttachmentController, FollowUpController, ComplaintCategoryController
-from src.complaints.schemas import ComplaintOut, ComplaintInput, TimelineCreate, TimelineOut, FollowUpUpdate, ComplaintCategoryOut
+from src.complaints.controllers import ComplaintController, AttachmentController, ComplaintCategoryController
+from src.complaints.schemas import ComplaintOut, ComplaintInput, ComplaintCategoryOut
 from src.complaints.models import AttachmentType
 from core.exceptions import RessourceNotFoundException
 
@@ -66,7 +66,7 @@ def create_public_complaint(
                             detail=f"Failed to create complaint ! {str(e)}") from e
 
 
-@router.get("/track/{reference}", response_model=ComplaintOut, status_code=status.HTTP_200_OK)
+@router.get("/{reference}/track", response_model=ComplaintOut, status_code=status.HTTP_200_OK)
 def track_complaint_public(
         reference: str,
         db: Session = Depends(get_db)
@@ -100,21 +100,6 @@ def close_complaint_by_citizen(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(ex))
 
 
-@router.patch("/{reference}/follow-up", response_model=FollowUpUpdate)
-def update_complaint_status_and_followup(
-    reference: str,
-    data: FollowUpUpdate,
-    db: Session = Depends(get_db),
-    #current_user = Depends(AuthCtrl.get_current_user) # todo : Seul le staff adéquat gère le suivi
-):
-    """
-    Permet à l'agent de remplir le dossier de suivi (conciliation, PV, clôture).
-    """
-    update_data = data.model_dump(exclude_unset=True)
-    return FollowUpController.update_follow_up(db, reference, update_data)
-
-
-
 @router.post("/{reference}/attachments")
 async def upload_complaint_attachment(
         reference: str,
@@ -136,7 +121,7 @@ async def upload_complaint_attachment(
             detail=f"Failed to attach file to complaint ! {str(e)}"
         )from e
 
-
+"""
 @router.post("/{complaint_id}/timeline", response_model=TimelineOut)
 def add_complaint_update(
         complaint_id: int,
@@ -144,9 +129,9 @@ def add_complaint_update(
         db: Session = Depends(get_db),
         current_user=Depends(AuthCtrl.get_current_user),
 ):
-    """
-    Ajouter un commentaire ou changer le statut d'une plainte.
-    """
+
+    #### Ajouter un commentaire ou changer le statut d'une plainte.
+    
     # Vérification des permissions :
     # Un citoyen ne peut pas mettre de message 'is_internal=True'
     if current_user.role_code != "AGENT" and data.is_internal:
@@ -160,3 +145,4 @@ def add_complaint_update(
     entry.author_name = f"{current_user.first_name} {current_user.last_name}"
     return entry
 
+"""
