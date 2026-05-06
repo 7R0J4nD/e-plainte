@@ -187,7 +187,7 @@ class Complaint(Base):
 
     complainant_sex = Column(Enum(ComplainantSex), nullable=True)
     complainant_age = Column(Enum(ComplainantAge), nullable=True)
-    complainant_type = Column(Enum(ComplainantType), default=ComplainantType.ANONYMOUS)
+    complainant_type = Column(Enum(ComplainantType), default=ComplainantType.ANONYMOUS.value)
 
     # todo :
     is_send_by_owner = Column(Boolean, default=True, nullable=False)

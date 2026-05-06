@@ -142,6 +142,8 @@ class ComplaintController:
             db, data.location_id, data.category_id
         )
 
+        # :TODO GERER LE CAS OU IL Y'A PAS D'ORGANISATION ATTRIBUÉ 
+
         db_complaint = Complaint(
             reference=ref,
             staff_writer_id=staff_writer_id,

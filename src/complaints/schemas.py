@@ -108,13 +108,14 @@ class ComplaintOut(BaseModel):
     complaint_reason: str
     status: ComplaintStatus
     description: str
-    complainant_first_name: str
-    complainant_last_name: str
-    complainant_email: EmailStr
-    complainant_phone_number: PhoneNumber
-    complainant_sex: str
-    complainant_age: str
+    complainant_first_name: Optional[str] = None
+    complainant_last_name: Optional[str] = None
+    complainant_email: Optional[EmailStr] = None
+    complainant_phone_number: Optional[PhoneNumber] = None
+    complainant_sex: Optional[str] = None
+    complainant_age: Optional[str] = None
     complainant_type: str
+    is_anonymous: bool
     canal: str
     format: str
     status: str

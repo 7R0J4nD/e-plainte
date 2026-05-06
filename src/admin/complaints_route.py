@@ -34,9 +34,13 @@ complaintFCtrl = FollowUpController()
                 ADMIN ROUTES WHO CAN MANAGE COMPLAINTS
                     --- COMPLAINT ENDPOINTS ---
 """
+# ============================================================
+# ROUTES STATIQUES (spécifiques) - Déclarées EN PREMIER
+# ============================================================
+
 # todo: PAGINATION POUR LES Plaintes
 @router.get(
-"/complaints",
+    "/complaints",
     dependencies=[Depends(require_permissions([Permissions.COMPLAINT_MANAGE, Permissions.COMPLAINT_READ]))],
     response_model=List[ComplaintOut], status_code=status.HTTP_200_OK, tags=["Admin Complaints"],
 )
@@ -63,7 +67,7 @@ async def list_complaints(db: Session = Depends(get_db)):
 
 
 @router.post(
-"/complaints", response_model=ComplaintOut, status_code=status.HTTP_201_CREATED, tags=["Admin Complaints"],
+    "/complaints", response_model=ComplaintOut, status_code=status.HTTP_201_CREATED, tags=["Admin Complaints"],
     dependencies=[Depends(require_permission(Permissions.COMPLAINT_CREATE))]
 )
 async def create_auth_complaint(
@@ -105,7 +109,7 @@ async def create_auth_complaint(
 
 
 @router.get(
-"/complaints/assigned", response_model=list[ComplaintOut], status_code=status.HTTP_200_OK, tags=["Admin Complaints"],
+    "/complaints/assigned", response_model=list[ComplaintOut], status_code=status.HTTP_200_OK, tags=["Admin Complaints"],
     dependencies=[Depends(require_permissions([Permissions.COMPLAINT_MANAGE, Permissions.COMPLAINT_READ]))]
 )
 def get_staff_member_assigned_complaints(
@@ -138,10 +142,14 @@ def get_staff_member_assigned_complaints(
                             detail=f"Failed to retrieve complaints ! {str(e)}") from e
 
 
+# ============================================================
+# ROUTES DYNAMIQUES (avec paramètres) - Déclarées EN DERNIER
+# ============================================================
+
 @router.post(
-"/complaints/{complaint_id}/assign",
+    "/complaints/{complaint_id}/assign",
     response_model=ComplaintOut, status_code=status.HTTP_200_OK, tags=["Admin Complaints"],
-    dependencies=[Depends(require_permissions(Permissions.COMPLAINT_ASSIGN))]
+    dependencies=[Depends(require_permission(Permissions.COMPLAINT_ASSIGN))]
 )
 def assign_complaint_followup_to_staff_members(
     complaint_id: int,
@@ -215,6 +223,10 @@ def update_complaint_status_and_followup(
                 ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS
                   --- COMPLAINT CATEGORY ENDPOINTS ---
 """
+# ============================================================
+# ROUTES STATIQUES (spécifiques) - Déclarées EN PREMIER
+# ============================================================
+
 @router.post(
 "/complaints/categories", response_model=ComplaintCategoryOut, status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_CREATE]))],
@@ -272,7 +284,14 @@ def list_complaint_categories(db: Session = Depends(get_db)):
         ) from e
 
 
-@router.get("/complaints/categories/{complaint_cat_id}", response_model=ComplaintCategoryOut, tags=["Admin Complaints Categories"])
+# ============================================================
+# ROUTES DYNAMIQUES (avec paramètres) - Déclarées EN DERNIER
+# ============================================================
+
+@router.get(
+    "/complaints/categories/{complaint_cat_id}", response_model=ComplaintCategoryOut, tags=["Admin Complaints Categories"],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_READ]))],
+)
 def get_complaint_category(complaint_cat_id: int, db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
     try:
@@ -286,7 +305,10 @@ def get_complaint_category(complaint_cat_id: int, db: Session = Depends(get_db))
                             detail=f"Failed to retrieve complaint category ! {str(e)}") from e
 
 
-@router.patch("/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints Categories"])
+@router.patch(
+    "/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints Categories"],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_UPDATE]))],
+)
 def update_complaint_category(c_category: ComplaintCategoryUpdate, complaint_cat_id: int, db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
     try:
@@ -301,7 +323,10 @@ def update_complaint_category(c_category: ComplaintCategoryUpdate, complaint_cat
 
 
 # todo: verifier si children ne pas autoriser la suppression et renvoyer au hard suppression
-@router.delete("/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints Categories"])
+@router.delete(
+    "/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints Categories"],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_DELETE]))],
+)
 def soft_delete_complaint_category(cat_complaint_id: int, db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
     try:
@@ -313,12 +338,3 @@ def soft_delete_complaint_category(cat_complaint_id: int, db: Session = Depends(
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                             detail=f"Failed to delete complaint category ! {str(e)}") from e
-
-# todo : hard delete
-"""
-@router.delete("/complaints/categories/{complaint_cat_id}", tags=["Admin Complaints"])
-def hard_delete_complaint_category(db: Session = Depends(get_db)):
-    #Récupérer la liste de tous les organes de gestion.
-    return {'success': []}
-"""
-
