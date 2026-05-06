@@ -180,6 +180,7 @@ class ComplaintController:
 
     @staticmethod
     def assign_complaint_to_staff_members(db: Session, complaint_id: int, current_staff_user, staff_members_id: list[str]):
+        from src.users.models import Staff
 
         # find org
         # find complaint
@@ -200,15 +201,19 @@ class ComplaintController:
 
         # 3. Vérifier les permissions et l'existence des membres cibles
         # Note : On filtre aussi pour s'assurer que les membres assignés sont dans la même organisation
-        authorized_staff = ComplaintController._check_permission(db, staff_members_id)
 
-        valid_staff_to_assign = [
-            s for s in authorized_staff
-            if s.staff_profile.organization_id == db_complaint.organization_id
-        ]
+        authorized_staff = ComplaintController._check_permission(db, staff_members_id)
+        valid_staff_to_assign = []
+
+        for s in authorized_staff:
+            # On vérifie d'abord si le profil existe pour éviter le 'NoneType' error
+            profile: Staff = getattr(s, 'staff_profile', None)
+
+            if profile and profile.organization_id == db_complaint.organization_id:
+                valid_staff_to_assign.append(s)
 
         if not valid_staff_to_assign:
-            raise UnprocessableActionException("No valid or authorized user found.")
+            raise UnprocessableActionException("No valid staff member with a profile in your organization was found.")
 
         # 4. Assignation (Logique métier)
         # Exemple : mise à jour d'une table d'association ou d'un champ staff_id
@@ -323,11 +328,12 @@ class AttachmentController:
         file_path = save_upload_file(file)
 
         db_attachment = ComplaintAttachment(
-            complaint_id=complaint.complaint_id,
+            complaint_id=complaint.id,
             attachment_type=doc_type,
             file_path=file_path,
             file_type=file.content_type,
-            file_name=file.filename
+            file_name=file.filename,
+            description="blablabla"
         )
         db.add(db_attachment)
         db.commit()
@@ -352,6 +358,8 @@ class FollowUpController:
             raise UnprocessableActionException(
                 "Access denied: you are not authorized as the assigned party to this complaint."
             )
+
+        # todo: on ne follow-up pas un complaint avec status closed
 
         follow_up = db.query(ComplaintFollowUp).filter(ComplaintFollowUp.complaint_id == complaint.id).first()
 

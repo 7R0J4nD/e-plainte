@@ -106,7 +106,7 @@ async def upload_complaint_attachment(
         attachment_type: AttachmentType, # L'agent choisit PV_SEANCE, RAPPORT, etc.
         file: UploadFile = File(...),
         db: Session = Depends(get_db),
-        current_user = Depends(AuthCtrl.get_current_user),
+        #current_user = Depends(AuthCtrl.get_current_user),
 ):
     # todo : seul les agents affectés à la plainte ont le droit d'ajouter des rapports
     try:
