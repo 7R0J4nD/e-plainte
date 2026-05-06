@@ -168,6 +168,10 @@ class ComplaintController:
         auth_users = []
 
         users = check_users_existence(db, staff_members_id)
+
+        if not isinstance(users, list):
+            users = [users] if users else []
+
         for user in users:
             user_permissions = set(get_user_permissions(user, db))
 
