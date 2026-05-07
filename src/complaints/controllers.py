@@ -230,7 +230,7 @@ class ComplaintController:
         # Exemple : mise à jour d'une table d'association ou d'un champ staff_id
         db_complaint.assigned_staff.extend(valid_staff_to_assign)
 
-        db_complaint.status = ComplaintStatus.RECEIVED
+        #db_complaint.status = ComplaintStatus.RECEIVED
 
         db.commit()
         db.refresh(db_complaint)
@@ -376,6 +376,7 @@ class FollowUpController:
 
         # Si le dossier de suivi n'existe pas encore pour cette plainte, on le crée
         if not follow_up:
+            complaint.status = ComplaintStatus.RECEIVED
             follow_up = ComplaintFollowUp(complaint_id=complaint.id)
             db.add(follow_up)
 
@@ -385,11 +386,11 @@ class FollowUpController:
                 setattr(follow_up, key, value)
 
         # --- Logique de synchronisation de statut ---
-        if follow_up.date_cloture:
+        if follow_up.closing_date:
             complaint.status = "RESOLVED"
-        elif follow_up.date_seance_conciliation or follow_up.info_complementaire_requise:
+        elif follow_up.conciliation_session_date or follow_up.is_additional_info_required:
             complaint.status = "IN_PROGRESS"
-        elif follow_up.assignation_niveau_superieur:
+        elif follow_up.is_higher_assignment_required:
             complaint.status = "ESCALATED"
 
         try:
