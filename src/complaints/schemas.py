@@ -1,5 +1,5 @@
 from typing import Optional, List, Literal, Union
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from pydantic_extra_types.phone_numbers import PhoneNumber
 from pydantic import BaseModel, Field, EmailStr, field_validator, ValidationInfo
@@ -37,16 +37,27 @@ class ComplaintCategoryOut(BaseModel):
         --- COMPLAINTS FOLLOW UP SCHEMAS ---
 """
 class FollowUpUpdate(BaseModel):
-    date_demande_info: Optional[datetime] = None
-    info_complementaire_requise: Optional[str] = None
-    date_seance_conciliation: Optional[datetime] = None
-    lieu_seance: Optional[str] = None
-    pv_seance: Optional[str] = None
-    resolution_trouvee: Optional[str] = None
-    assignation_niveau_superieur: Optional[str] = None
-    synthese_resolution: Optional[str] = None
-    satisfaction_plaignant: Optional[str] = None
-    date_cloture: Optional[datetime] = None
+    id: int
+    description: Optional[str] = None
+    opening_date: Optional[datetime] = None
+    is_additional_info_required: Optional[bool] = None
+    additional_info_request_date: Optional[datetime] = None
+    additional_info_reception_date: Optional[datetime] = None
+    conciliation_session_date: Optional[datetime] = None
+    session_location: Optional[str] = None
+    session_result: Optional[str] = None
+    is_higher_assignment_required: Optional[bool] = None
+    higher_conciliation_session_date: Optional[datetime] = None
+    higher_session_location: Optional[str] = None
+    higher_session_result: Optional[str] = None
+    synthesis_result: Optional[str] = None
+    is_complainant_satisfied: Optional[bool] = None
+    closing_date: Optional[datetime] = None
+    resolution_time: Optional[timedelta] = None
+    final_observation: Optional[str] = None
+
+    class Config:
+        from_attributes = True
 
 
 

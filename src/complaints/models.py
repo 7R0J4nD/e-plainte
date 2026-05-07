@@ -282,7 +282,7 @@ class ComplaintFollowUp(Base):
     is_higher_assignment_required = Column(Boolean, default=False)
     higher_conciliation_session_date = Column(DateTime, nullable=True)
     higher_session_location = Column(String, nullable=True)
-    higher_rsession_result = Column(Text, nullable=True)
+    higher_session_result = Column(Text, nullable=True)
 
     # --- Clôture & Satisfaction ---
     synthesis_result = Column(Text, nullable=True)
