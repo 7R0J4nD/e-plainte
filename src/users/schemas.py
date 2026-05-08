@@ -5,6 +5,24 @@ from .models import StaffStatus
 
 
 
+
+
+
+class UserOutForStaff(BaseModel):
+    id: str
+    email: str
+    first_name: Optional[str]
+    last_name: Optional[str]
+    is_active: bool
+    is_profile_completed: bool
+    role_code: str
+    staff_profile: Optional[StaffProfileOut] = None  # None if user isn't Staff member
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 #
 #   STAFF SCHEMAS
 #
@@ -13,7 +31,16 @@ class PromoteToStaff(BaseModel):
     status: StaffStatus
     hiring_date: Optional[datetime] = None
 
+class StaffProfileOut(BaseModel):
+    id: int
+    hiring_date: datetime
+    leaving_date: datetime
+    status: StaffStatus
+    organization_id: int
+    user: UserOutForStaff
 
+    class Config:
+        from_attributes = True
 
 #
 #   USER SCHEMAS
@@ -51,14 +78,5 @@ class UserOut(BaseModel):
 
 
 
-class StaffProfileOut(BaseModel):
-    id: int
-    hiring_date: datetime
-    leaving_date: datetime
-    status: StaffStatus
-    organization_id: int
-    user: UserOut
 
-    class Config:
-        from_attributes = True
 
