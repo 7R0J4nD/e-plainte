@@ -147,13 +147,13 @@ def list_staff_membership(db: Session = Depends(get_db)):
     """
     try:
         staff_members = StaffCtrl.list_staff(db)
-        return updated_user
+        return staff_members
 
     except UnprocessableActionException as uae:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail=str(uae)) from uae
 
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed staff members !") from e
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to list staff members ! {str(e)}") from e
 
 
 @router.post(
