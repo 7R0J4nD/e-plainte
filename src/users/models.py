@@ -64,7 +64,7 @@ class Staff(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     hiring_date = Column(DateTime(timezone=True), server_default=func.now())
-    leaving_date = Column(DateTime(timezone=True), server_default=func.now())
+    leaving_date = Column(DateTime(timezone=True), nullable=True)
     status = Column(Enum(StaffStatus), default=StaffStatus.ACTIVE, nullable=False)  # e.g., 'ACTIVE', 'ON_LEAVE'
 
     user_id = Column(String, ForeignKey("users.id"), unique=True, nullable=False)

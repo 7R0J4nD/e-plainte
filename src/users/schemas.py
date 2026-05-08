@@ -31,7 +31,7 @@ class PromoteToStaff(BaseModel):
 class StaffProfileOut(BaseModel):
     id: int
     hiring_date: datetime
-    leaving_date: datetime
+    leaving_date: Optional[datetime] = None
     status: StaffStatus
     organization_id: int
     user: UserOutForStaff
