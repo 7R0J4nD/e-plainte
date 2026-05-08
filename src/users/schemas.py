@@ -13,10 +13,7 @@ class UserOutForStaff(BaseModel):
     email: str
     first_name: Optional[str]
     last_name: Optional[str]
-    is_active: bool
-    is_profile_completed: bool
     role_code: str
-    staff_profile: Optional[StaffProfileOut] = None  # None if user isn't Staff member
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
