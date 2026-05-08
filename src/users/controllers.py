@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date
 
 from sqlalchemy.orm import Session
 
@@ -21,8 +21,24 @@ class StaffController:
         return
 
     @staticmethod
-    def list_staff(db: Session):
-        return db.query(Staff).all()
+    def list_staff(
+            db: Session, status: str = None, start_date: date = None, end_date: date = None, skip: int = 0,
+            limit: int = 100
+    ):
+        query = db.query(Staff)
+
+        # Filtrage par statut
+        if status:
+            query = query.filter(Staff.status == status)
+
+        # Filtrage par plage de dates (ex : date de création)
+        if start_date:
+            query = query.filter(Staff.created_at >= start_date)
+        if end_date:
+            query = query.filter(Staff.created_at <= end_date)
+
+        # Pagination
+        return query.offset(skip).limit(limit).all()
 
     @staticmethod
     def promote_to_staff(db: Session, user_id: str, data: PromoteToStaff):
@@ -43,9 +59,8 @@ class StaffController:
                 hiring_date=data.hiring_date or datetime.now()
             )
             db.add(new_staff)
-            # Optionnel : On change son rôle en 'AGENT' ou 'STAFF'
-            # :todo Affectation de role dynamique pour un nouveau staff
-            # user.role_code = "AGENT"
+            user.role_code = "STAFF"
+
         else:
             # S'il existait déjà (ex: ancien employé), on le réactive
             user.staff_profile.status = "ACTIVE"
@@ -53,6 +68,29 @@ class StaffController:
 
         db.commit()
         db.refresh(user)
+        return user
+
+    @staticmethod
+    def demote_from_staff(db: Session, user_id: str):
+        """Retire le statut de personnel (devient simple utilisateur)."""
+        user = db.query(User).filter(User.id == user_id).first()
+
+        if not user:
+            return None
+
+        if user.is_system_user:
+            raise UnprocessableActionException("Not authorized ! System users can't be demote to staff.")
+
+        if user and user.staff_profile:
+            # Option A : On supprime le profil (Hard demote)
+            # db.delete(user.staff_profile)
+            # Option B : On le met juste en 'INACTIVE' (Soft demote)
+            user.staff_profile.status = "INACTIVE"
+            user.staff_profile.leaving_date = datetime.now()
+
+            user.role_code = "USER"  # On remet le rôle de base
+            db.commit()
+            db.refresh(user)
         return user
 
 
@@ -174,28 +212,7 @@ class UserController:
         db.commit()
         return True
 
-    @staticmethod
-    def demote_from_staff(db: Session, user_id: str):
-        """Retire le statut de personnel (devient simple utilisateur)."""
-        user = db.query(User).filter(User.id == user_id).first()
 
-        if not user:
-            return None
-
-        if user.is_system_user:
-            raise UnprocessableActionException("Not authorized ! System users can't be demote to staff.")
-
-        if user and user.staff_profile:
-            # Option A : On supprime le profil (Hard demote)
-            # db.delete(user.staff_profile)
-            # Option B : On le met juste en 'INACTIVE' (Soft demote)
-            user.staff_profile.status = "INACTIVE"
-            user.staff_profile.leaving_date = datetime.now()
-
-            user.role_code = "USER"  # On remet le rôle de base
-            db.commit()
-            db.refresh(user)
-        return user
 
     """def retrieve_user_role(self, db: Session, user_id: str):
         db_user = self.get_user_by_identifier(db, user_id=user_id)

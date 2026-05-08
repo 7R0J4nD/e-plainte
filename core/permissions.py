@@ -135,13 +135,26 @@ ROLE_PERMISSIONS = [
         "label": "Staff manager",
         "permissions": [
             Permissions.USER_READ,
+            Permissions.USER_UPDATE,
             Permissions.STAFF_CREATE,
             Permissions.STAFF_READ,
             Permissions.STAFF_UPDATE,
+            Permissions.STAFF_DELETE,
             Permissions.LOCATION_READ,
         ],
         "description": "Can manage staff, complaint and follow up on complaint.",
     },
+
+    {
+            "role_code": "STAFF",
+            "label": "Staff member",
+            "permissions": [
+                Permissions.USER_READ,
+                Permissions.STAFF_READ,
+                Permissions.LOCATION_READ,
+            ],
+            "description": "Simple staff profile rôle.",
+        },
 
     {
         "role_code": "USER",

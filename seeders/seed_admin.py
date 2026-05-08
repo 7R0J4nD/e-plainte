@@ -18,7 +18,7 @@ def seed_roles(db: Session):
     """Insère les rôles par défaut s'ils n'existent pas."""
 
     from core.services.role import RoleController
-    from src.users.schemas import RoleCreate
+    from core.schemas.role import RoleCreate
 
     for role_data in DEFAULT_ROLES:
         existing_role = RoleController().get_role_by_code(db, role_data["code"])
