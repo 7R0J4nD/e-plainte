@@ -16,6 +16,52 @@ from src.users.schemas import UserCreate, UserUpdateProfile, PromoteToStaff
 
 
 
+class StaffController:
+    def __init__(self):
+        return
+
+    @staticmethod
+    def list_staff(db: Session):
+        return db.query(Staff).all()
+
+    @staticmethod
+    def promote_to_staff(db: Session, user_id: str, data: PromoteToStaff):
+        """Transforme un utilisateur existant en personnel."""
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            return None
+
+        if user.is_system_user:
+            raise UnprocessableActionException("Not authorized ! System users can't be promote to staff.")
+
+        # Si le profil staff n'existe pas, on le crée
+        if not user.staff_profile:
+            new_staff = Staff(
+                user_id=user.id,
+                status=data.status,
+                organization_id=data.organization_id,
+                hiring_date=data.hiring_date or datetime.now()
+            )
+            db.add(new_staff)
+            # Optionnel : On change son rôle en 'AGENT' ou 'STAFF'
+            # :todo Affectation de role dynamique pour un nouveau staff
+            # user.role_code = "AGENT"
+        else:
+            # S'il existait déjà (ex: ancien employé), on le réactive
+            user.staff_profile.status = "ACTIVE"
+            user.staff_profile.hiring_date = data.hiring_date or datetime.now()
+
+        db.commit()
+        db.refresh(user)
+        return user
+
+
+
+
+
+
+
+
 class UserController:
 
     def __init__(self):
@@ -127,37 +173,6 @@ class UserController:
         user.updated_at = datetime.utcnow()
         db.commit()
         return True
-
-    @staticmethod
-    def promote_to_staff(db: Session, user_id: str, data: PromoteToStaff):
-        """Transforme un utilisateur existant en personnel."""
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user:
-            return None
-
-        if user.is_system_user:
-            raise UnprocessableActionException("Not authorized ! System users can't be promote to staff.")
-
-        # Si le profil staff n'existe pas, on le crée
-        if not user.staff_profile:
-            new_staff = Staff(
-                user_id=user.id,
-                status=data.status,
-                organization_id=data.organization_id,
-                hiring_date=data.hiring_date or datetime.now()
-            )
-            db.add(new_staff)
-            # Optionnel : On change son rôle en 'AGENT' ou 'STAFF'
-            # :todo Affectation de role dynamique pour un nouveau staff
-            #user.role_code = "AGENT"
-        else:
-            # S'il existait déjà (ex: ancien employé), on le réactive
-            user.staff_profile.status = "ACTIVE"
-            user.staff_profile.hiring_date = data.hiring_date or datetime.now()
-
-        db.commit()
-        db.refresh(user)
-        return user
 
     @staticmethod
     def demote_from_staff(db: Session, user_id: str):

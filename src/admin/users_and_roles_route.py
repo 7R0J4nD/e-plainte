@@ -15,6 +15,7 @@ from core.exceptions import (
 )
 
 from src.users.controllers import UserController
+from src.users.controllers import StaffController
 from src.users.schemas import UserOut, PromoteToStaff
 
 
@@ -24,6 +25,7 @@ router = APIRouter()
 
 PermissionCtrl = PermissionService()
 UserCtrl = UserController()
+StaffCtrl = StaffController()
 RoleCtrl = RoleController()
 
 
@@ -127,8 +129,38 @@ async def update_user_role(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to update user's role !") from e
 
 
+@router.get(
+    "/staff", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
+    dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_READ]))],
+)
+def list_staff_membership(db: Session = Depends(get_db)):
+    """
+        Admin can promote a user who has staff profile and permission to simple user. \n
+        Promote user create new staff profile and join it to the user. \n
+
+        Args: \n
+            db (Session): Session object for the database. \n
+            user_id (str): User's id. \n
+            data (PromoteToStaff): User's staff data. \n
+        Returns: \n
+            user (UserOut): User object. \n
+        Raises: \n
+            RessourceNotFoundException: User not found. \n
+            Exception: All other exception. \n
+    """
+    try:
+        staff_members = StaffCtrl.list_staff(db)
+        return updated_user
+
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail=str(uae)) from uae
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed staff members !") from e
+
+
 @router.post(
-"/users/{user_id}/promote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
+"/staff/{user_id}/promote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
     dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_CREATE]))],
 )
 def promote_user(user_id: str, data: PromoteToStaff, db: Session = Depends(get_db)):
@@ -146,14 +178,14 @@ def promote_user(user_id: str, data: PromoteToStaff, db: Session = Depends(get_d
             RessourceNotFoundException: User not found. \n
             Exception: All other exception. \n
     """
-    updated_user = UserController.promote_to_staff(db, user_id, data)
+    updated_user = StaffCtrl.promote_to_staff(db, user_id, data)
     if not updated_user:
         raise HTTPException(status_code=404, detail="User not found")
     return updated_user
 
 
 @router.post(
-"/users/{user_id}/demote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
+"/staff/{user_id}/demote", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
     dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_UPDATE]))]
 )
 def demote_user(user_id: str, db: Session = Depends(get_db)):

@@ -15,9 +15,13 @@ class PromoteToStaff(BaseModel):
 
 
 class StaffProfileOut(BaseModel):
+    id: int
     hiring_date: datetime
-    status: str
+    leaving_date: datetime
+    status: StaffStatus
     organization_id: int
+    user: UserOut
+
     class Config:
         from_attributes = True
 
