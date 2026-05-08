@@ -16,10 +16,7 @@ from core.exceptions import (
 
 from src.users.controllers import UserController
 from src.users.controllers import StaffController
-from src.users.schemas import UserOut, PromoteToStaff
-
-
-
+from src.users.schemas import UserOut, PromoteToStaff, StaffProfileOut
 
 router = APIRouter()
 
@@ -130,7 +127,7 @@ async def update_user_role(
 
 
 @router.get(
-    "/staff", response_model=UserOut, status_code=status.HTTP_200_OK, tags=["Admin Staff"],
+    "/staff", response_model=list[StaffProfileOut], status_code=status.HTTP_200_OK, tags=["Admin Staff"],
     dependencies=[Depends(require_permissions([Permissions.STAFF_MANAGE, Permissions.STAFF_READ]))],
 )
 def list_staff_membership(db: Session = Depends(get_db)):

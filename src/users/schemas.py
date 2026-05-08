@@ -14,17 +14,6 @@ class PromoteToStaff(BaseModel):
     hiring_date: Optional[datetime] = None
 
 
-class StaffProfileOut(BaseModel):
-    id: int
-    hiring_date: datetime
-    leaving_date: datetime
-    status: StaffStatus
-    organization_id: int
-    user: UserOut
-
-    class Config:
-        from_attributes = True
-
 
 #
 #   USER SCHEMAS
@@ -59,3 +48,17 @@ class UserOut(BaseModel):
     updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+
+class StaffProfileOut(BaseModel):
+    id: int
+    hiring_date: datetime
+    leaving_date: datetime
+    status: StaffStatus
+    organization_id: int
+    user: UserOut
+
+    class Config:
+        from_attributes = True
+
