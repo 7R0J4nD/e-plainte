@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, ForeignKey, Integer, Text
+from sqlalchemy import Column, String, ForeignKey, Integer, Text, Interval
 from sqlalchemy.orm import relationship
 from core.database import Base
 
@@ -13,6 +13,7 @@ class Organization(Base):
     name = Column(String, unique=True, nullable=False)
     code = Column(String, unique=True, index=True)  # ex: PN-DG (Police Nationale - Direction Générale)
     description = Column(Text, nullable=True)
+    resolution_time = Column(Interval, nullable=False)
 
     # --- HIÉRARCHIE ORGANISATIONNELLE ---
     # Auto-référence (identique à ton idée, mais avec la syntaxe moderne)

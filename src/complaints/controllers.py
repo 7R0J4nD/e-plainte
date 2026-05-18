@@ -1,3 +1,4 @@
+import logging
 
 from datetime import datetime
 from typing import Optional, Any
@@ -200,6 +201,7 @@ class ComplaintController:
         # 2. Vérifier le profil de l'utilisateur actuel (CORRECTION ICI)
         # On récupère le profil de manière sécurisée
         current_profile = getattr(current_staff_user, 'staff_profile', None)
+        logging.info("Current profile: {}".format(current_profile))
 
         if not current_profile:
             raise UnprocessableActionException("Your user account has no staff profile.")
@@ -210,10 +212,14 @@ class ComplaintController:
                 "You are not authorized, you belong to a different organization than the one assigned to the complaint."
             )
 
+        logging.info("Complaint org id : {} \n current_staff org id {} ".format(db_complaint.organization_id, current_staff_user.staff_profile.organization_id))
+
         # 3. Vérifier les permissions et l'existence des membres cibles
         # Note : On filtre aussi pour s'assurer que les membres assignés sont dans la même organisation
 
         authorized_staff = ComplaintController._check_permission(db, staff_members_id)
+
+        logging.info("authorized_staff: {}".format(authorized_staff))
         valid_staff_to_assign = []
 
         for s in authorized_staff:
@@ -222,6 +228,8 @@ class ComplaintController:
 
             if profile and profile.organization_id == db_complaint.organization_id:
                 valid_staff_to_assign.append(s)
+
+        logging.info("Valid staff_to_assign: {}".format(valid_staff_to_assign))
 
         if not valid_staff_to_assign:
             raise UnprocessableActionException("No valid staff member with a profile in your organization was found.")
