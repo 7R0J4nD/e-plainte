@@ -29,7 +29,7 @@ ComplaintCCtrl = ComplaintCategoryController()
 
 
 
-@router.post("/organizations/competences", response_model=OrganizationCompetenceOut, tags=["Admin Organizations Competences"])
+@router.post("/")
 def create_competence_rule(
     data: OrganizationCompetenceCreate,
     db: Session = Depends(get_db)
@@ -40,12 +40,12 @@ def create_competence_rule(
     return CompetenceController.assign_competence(db, data)
 
 
-@router.get("/organizations/competences", response_model=List[OrganizationCompetenceOut], tags=["Admin Organizations Competences"])
+@router.get("/", response_model=List[OrganizationCompetenceOut], tags=["Admin Organizations Competences"])
 def list_competence_rules(db: Session = Depends(get_db)):
     return CompetenceController.get_all_competences(db)
 
 
-@router.delete("/organizations/competences/{competence_id}", status_code=204, tags=["Admin Organizations Competences"])
+@router.delete("/{competence_id}", status_code=204, tags=["Admin Organizations Competences"])
 def remove_competence_rule(
     competence_id: int,
     db: Session = Depends(get_db)

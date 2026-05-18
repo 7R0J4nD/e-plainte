@@ -1,6 +1,5 @@
 from sqlalchemy import func
 from datetime import datetime, timedelta
-import sqlalchemy
 from sqlalchemy import func, case
 from sqlalchemy.orm import Session
 
@@ -12,41 +11,6 @@ from .models import Statistic
 
 
 class StatsController_old:
-
-    @staticmethod
-    def get_realtime_metrics(db: Session):
-        """
-        Calcule les indicateurs clés en temps réel pour le Dashboard Admin.
-        """
-        # 1. Nombre total de plaintes
-        total_received_complaint = db.query(Complaint).count()
-
-        # 2. Taux de résolution (%)
-        complaints_resolved = db.query(Complaint).filter(Complaint.status == "RESOLVED").count()
-        resolution_rate = (complaints_resolved / total_received_complaint * 100) if total_received_complaint > 0 else 0.0
-
-        # 3. Délai moyen de résolution (Basé sur la table SuiviPlainte)
-        # On suppose que resolution_time stocke le nombre de jours en float ou int
-        average_time = db.query(func.avg(ComplaintFollowUp.resolution_time)).filter(
-            ComplaintFollowUp.closing_date != None
-        ).scalar() or 0.0
-
-        # 4. Répartition par Statut (Pour les graphiques du Dashboard)
-        status_counts = db.query(Complaint.status, func.count(Complaint.id)).group_by(Complaint.status).all()
-        repartition_by_statut = {status: count for status, count in status_counts}
-
-        # 5. Répartition par Canal de réception (Agrégation directe sur l'Enum)
-        canal_counts = db.query(Complaint.canal, func.count(Complaint.id)).group_by(Complaint.canal).all()
-        # On extrait la valeur de l'enum (.value) si nécessaire pour le JSON final
-        repartition_canal = {canal.value if hasattr(canal, 'value') else canal: count for canal, count in canal_counts}
-
-        return {
-            "total_received_complaint": total_received_complaint,
-            "resolution_rate": round(resolution_rate, 2),
-            "average_time": round(average_time, 1),
-            "repartition_by_statut": repartition_by_statut,
-            "repartition_canal": repartition_canal
-        }
 
     @staticmethod
     def generate_monthly_report(db: Session, organization_id: int = None):
