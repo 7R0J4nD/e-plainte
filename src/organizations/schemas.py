@@ -59,6 +59,7 @@ class OrganizationOut(OrganizationBase):
 class OrganizationCompetenceBase(BaseModel):
     organization_id: int
     category_id: int
+    label: Optional[str] = None
     location_id: Optional[int] = None # Si None = Compétence Nationale
 
 class OrganizationCompetenceCreate(OrganizationCompetenceBase):
@@ -70,6 +71,7 @@ class OrganizationCompetenceOut(OrganizationCompetenceBase):
     organization_name: Optional[str] = None
     category_name: Optional[str] = None
     location_name: Optional[str] = None
+    label: Optional[str] = None
 
     class Config:
         from_attributes = True

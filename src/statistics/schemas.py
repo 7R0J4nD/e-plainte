@@ -4,9 +4,10 @@ from typing import List, Dict
 class GlobalStatsOut(BaseModel):
     total_received_complaint: int
     resolution_rate: float
-    average_resolution_time: float  # ← Changé de average_time à average_resolution_time
+    average_resolution_time: float
     repartition_by_statut: dict
     repartition_canal: dict
+    repartition_by_format: dict  # Nouveau champ
     pending_complaints: int
     completion_ratio: float = 0.0
     trends: dict

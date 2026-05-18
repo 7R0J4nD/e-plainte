@@ -11,9 +11,6 @@ from core.exceptions import RessourceAlreadyExistsException, RessourceNotFoundEx
 from src.statistics.controllers import StatsController
 from src.statistics.schemas import GlobalStatsOut, ReportSummaryOut
 
-
-
-from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate, OrganizationCompetenceOut, OrganizationCompetenceCreate
 from src.organizations.controllers import OrganizationController, CompetenceController
 
 from src.complaints.controllers import ComplaintCategoryController, ComplaintController
@@ -26,8 +23,8 @@ StatsCtrl = StatsController()
 
 
 
-@router.get("/stats/dashboard", tags=["Admin Statistics"])
-def get_dashboard_stats(db: Session = Depends(get_db),):
+@router.get("/stats/dashboard", response_model=GlobalStatsOut, tags=["Admin Statistics"])
+def get_dashboard_stats(db: Session = Depends(get_db)):
     """
     Récupère les statistiques en temps réel pour le Dashboard Admin.
     """

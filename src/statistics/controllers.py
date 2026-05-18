@@ -93,7 +93,7 @@ class StatsController:
         Calcule les indicateurs clés en temps réel pour le Dashboard Admin.
         """
         from datetime import datetime, timedelta
-        from sqlalchemy import func, case
+        from sqlalchemy import func
 
         now = datetime.now()
         seven_days_ago = now - timedelta(days=7)
@@ -112,9 +112,8 @@ class StatsController:
             ComplaintFollowUp.closing_date != None
         ).scalar() or 0.0
 
-        # Conversion si le résultat est un intervalle PostgreSQL
         if hasattr(avg_result, 'total_seconds'):
-            average_resolution_time = avg_result.total_seconds() / 86400  # conversion en jours
+            average_resolution_time = avg_result.total_seconds() / 86400
         else:
             average_resolution_time = float(avg_result) if avg_result else 0.0
 
@@ -134,13 +133,21 @@ class StatsController:
                 canal = canal.value
             repartition_canal[canal] = count
 
-        # 6. Plaintes en cours
+        # 6. Répartition par Format (nouveau)
+        format_counts = db.query(Complaint.format, func.count(Complaint.id)).group_by(Complaint.format).all()
+        repartition_by_format = {}
+        for format_type, count in format_counts:
+            if hasattr(format_type, 'value'):
+                format_type = format_type.value
+            repartition_by_format[format_type] = count
+
+        # 7. Plaintes en cours
         pending_complaints = db.query(Complaint).filter(Complaint.status != "RESOLVED").count()
 
-        # 7. Ratio de complétion
+        # 8. Ratio de complétion
         completion_ratio = (complaints_resolved / pending_complaints) if pending_complaints > 0 else 0.0
 
-        # 8. Tendances
+        # 9. Tendances
         recent_trend = db.query(Complaint).filter(Complaint.created_at >= seven_days_ago).count()
         monthly_trend = db.query(Complaint).filter(Complaint.created_at >= thirty_days_ago).count()
         percentage_change = ((recent_trend - monthly_trend) / monthly_trend * 100) if monthly_trend > 0 else 0.0
@@ -151,7 +158,7 @@ class StatsController:
             "percentage_change_30d": round(percentage_change, 2)
         }
 
-        # 9. Top catégories
+        # 10. Top catégories
         top_categories = []
         categories = db.query(
             ComplaintCategory.name,
@@ -170,18 +177,16 @@ class StatsController:
                 "count": count
             })
 
-        # 10. Génération du timestamp
-        generated_at = now.isoformat()
-
         return {
             "total_received_complaint": total_received_complaint,
             "resolution_rate": round(resolution_rate, 2),
             "average_resolution_time": round(average_resolution_time, 1),
             "repartition_by_statut": repartition_by_statut,
             "repartition_canal": repartition_canal,
+            "repartition_by_format": repartition_by_format,  # Nouveau champ
             "pending_complaints": pending_complaints,
             "completion_ratio": round(completion_ratio, 2),
             "trends": trends,
             "top_categories": top_categories,
-            "generated_at": generated_at
+            "generated_at": now.isoformat()
         }
