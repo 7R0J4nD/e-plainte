@@ -1,11 +1,11 @@
 import logging
 
 from datetime import datetime
-from typing import Optional, Any
+from typing import Optional, Any, List
 
 from fastapi import UploadFile, HTTPException
-from sqlalchemy.orm import Session
-from sqlalchemy import extract
+from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import extract, func
 
 from core.dependencies import get_user_permissions, check_users_existence
 from core.permissions import Role, Permissions
@@ -101,6 +101,29 @@ class ComplaintController:
         return f"CP-{now.year}-{now.month:02d}-{count + 1:04d}"
 
     @staticmethod
+    def get_complaints_by_organization(
+            db: Session,
+            organization_id: int,
+            status: Optional[ComplaintStatus] = None,
+            skip: int = 0,
+            limit: int = 100
+    ):
+        """
+        Récupère les plaintes avec un JOIN pour éliminer le problème N+1 sur follow_up.
+        """
+        # On utilise .options(joinedload(...)) pour charger immédiatement la relation
+        query = (
+            db.query(Complaint)
+            .options(joinedload(Complaint.follow_up))
+            .filter(Complaint.organization_id == organization_id)
+        )
+
+        if status:
+            query = query.filter(Complaint.status == status)
+
+        return query.offset(skip).limit(limit).all()
+
+    @staticmethod
     def get_complaint_by_reference(db: Session, reference: str):
         # 1. Vérifier si la plainte existe et appartient à l'utilisateur (ou au staff)
         complaint = db.query(Complaint).filter(Complaint.reference == reference).first()
@@ -118,6 +141,20 @@ class ComplaintController:
         """
 
         return complaint
+
+    @staticmethod
+    def get_complaint_counts_by_status(db: Session, organization_id: int) -> dict:
+        """
+        Optionnel : Récupère les statistiques de plaintes par statut pour une organisation.
+        """
+
+        results = (
+            db.query(Complaint.status, func.count(Complaint.id))
+            .filter(Complaint.organization_id == organization_id)
+            .group_by(Complaint.status)
+            .all()
+        )
+        return {status.value: count for status, count in results}
 
     @staticmethod
     def get_complaints(db: Session):
