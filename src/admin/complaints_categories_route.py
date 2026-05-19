@@ -37,7 +37,7 @@ ComplaintCCtrl = ComplaintCategoryController()
 
 @router.post(
 "", response_model=ComplaintCategoryOut, status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_CREATE]))],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_CREATE]))],
 )
 def create_complaint_category(c_category: ComplaintCategoryCreate, db: Session = Depends(get_db)):
     """
@@ -67,7 +67,7 @@ def create_complaint_category(c_category: ComplaintCategoryCreate, db: Session =
 
 @router.get(
 "", response_model=List[ComplaintCategoryOut],
-    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_READ]))],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_READ]))],
 )
 def list_complaint_categories(db: Session = Depends(get_db)):
     """
@@ -97,7 +97,7 @@ def list_complaint_categories(db: Session = Depends(get_db)):
 
 @router.get(
     "/{complaint_cat_id}", response_model=ComplaintCategoryOut,
-    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_READ]))],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_READ]))],
 )
 def get_complaint_category(complaint_cat_id: int, db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
@@ -114,7 +114,7 @@ def get_complaint_category(complaint_cat_id: int, db: Session = Depends(get_db))
 
 @router.patch(
     "/{complaint_cat_id}",
-    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_UPDATE]))],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_UPDATE]))],
 )
 def update_complaint_category(c_category: ComplaintCategoryUpdate, complaint_cat_id: int, db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
@@ -131,7 +131,7 @@ def update_complaint_category(c_category: ComplaintCategoryUpdate, complaint_cat
 
 @router.delete(
     "/{complaint_cat_id}",
-    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_MANAGE, Permissions.COMPLAINT_CAT_DELETE]))],
+    dependencies=[Depends(require_permissions([Permissions.COMPLAINT_CAT_DELETE]))],
 )
 def soft_delete_complaint_category(cat_complaint_id: int, db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""

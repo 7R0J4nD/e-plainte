@@ -25,7 +25,7 @@ RoleCtrl = RoleController()
                     --- USERS ENDPOINTS ---
 """
 @router.get(
-"", dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
+"", dependencies=[Depends(require_permissions([Permissions.USER_READ]))],
     response_model=list[UserOut], status_code=status.HTTP_200_OK,
 )
 async def read_users(db: Session = Depends(get_db), is_active: bool = None, is_system_user: bool = None):
@@ -52,7 +52,7 @@ async def read_users(db: Session = Depends(get_db), is_active: bool = None, is_s
 
 
 @router.get(
-"/{user_id}", dependencies=[Depends(require_permissions([Permissions.USER_MANAGE, Permissions.USER_READ]))],
+"/{user_id}", dependencies=[Depends(require_permissions([Permissions.USER_READ]))],
     response_model=UserOut, status_code=status.HTTP_200_OK
 )
 async def read_user(db: Session = Depends(get_db), user_id: str = None):

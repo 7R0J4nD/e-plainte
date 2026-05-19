@@ -1,7 +1,10 @@
 
 from sqlalchemy.orm import Session
 
-from core.exceptions import RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException, InvalidPermissionCodeException, UnprocessableActionException
+from core.exceptions import (
+    RoleAlreadyExistsException, RoleNotFoundException, UserNotFoundException, InvalidPermissionCodeException,
+    UnprocessableActionException
+)
 
 from core.models.permission import Role, Permission
 from core.schemas.role import RolePermissionsUpdate, RoleCreate, RoleUpdate
@@ -115,14 +118,6 @@ class RoleController:
 
         db.commit()
         db.refresh(role)
-
-        """# 5. Retourner le résultat
-        return {
-            "message": f"Permissions attribuées au rôle '{role_code}' avec succès",
-            "role_code": role_code,
-            "permissions_assigned": len(permissions),
-            "permissions": [p.code for p in permissions]
-        }"""
 
         return role
 

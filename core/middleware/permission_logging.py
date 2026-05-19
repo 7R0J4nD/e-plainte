@@ -1,5 +1,3 @@
-# middleware/permission_logging.py
-from typing import Optional
 
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware

@@ -189,7 +189,7 @@ class Complaint(Base):
     complainant_age = Column(Enum(ComplainantAge), nullable=True)
     complainant_type = Column(Enum(ComplainantType), default=ComplainantType.ANONYMOUS.value)
 
-    # todo :
+    # todo : c'est ok ! Si tester ? à enlever
     is_send_by_owner = Column(Boolean, default=True, nullable=False)
     # Si la plainte est envoyé par un membre du staff
     staff_writer_id = Column(String, ForeignKey("users.id"))
@@ -215,7 +215,6 @@ class Complaint(Base):
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     # Relations
-    # todo:
     staff = relationship("User", foreign_keys=[staff_writer_id])
 
     # Là, assigned_staff devient une liste, et .any() fonctionnera !

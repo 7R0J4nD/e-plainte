@@ -1,6 +1,5 @@
-from typing import List, Optional
+from typing import List
 
-from datetime import date
 from sqlalchemy.orm import Session
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -8,17 +7,17 @@ from core.database import get_db
 from core.permissions import Permissions
 from core.services.role import RoleController
 from core.services.permission_service import PermissionService
-from core.schemas.role import RolePermissionsUpdate, PermissionsOut, RoleCreate, RoleUpdate, RoleOut, UserRoleUpdate
+from core.schemas.role import RolePermissionsUpdate, PermissionsOut, RoleCreate, RoleUpdate, RoleOut
 
 from core.dependencies import require_permissions
-from core.exceptions import (
-    UserNotFoundException, RoleAlreadyExistsException, RoleNotFoundException, RessourceNotFoundException,
-    UnprocessableActionException
-)
+from core.exceptions import RoleAlreadyExistsException, RoleNotFoundException, UnprocessableActionException
 
 from src.users.controllers import UserController
 from src.users.controllers import StaffController
-from src.users.schemas import UserOut, PromoteToStaff, StaffProfileOut
+
+
+
+
 
 router = APIRouter()
 
@@ -36,7 +35,7 @@ RoleCtrl = RoleController()
                     --- ROLES ENDPOINTS ---
 """
 @router.post(
-"", response_model=RoleOut, status_code=status.HTTP_201_CREATED, tags=["Admin Roles"],
+"", response_model=RoleOut, status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_CREATE]))],
 )
 async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
@@ -64,7 +63,7 @@ async def create_role(new_role: RoleCreate, db: Session = Depends(get_db)):
 
 
 @router.get(
-"",  response_model=list[RoleOut], status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+"",  response_model=list[RoleOut], status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_READ]))],
 )
 async def read_roles(db: Session = Depends(get_db)):
@@ -88,7 +87,7 @@ async def read_roles(db: Session = Depends(get_db)):
 
 
 @router.patch(
-"/{role_code}", response_model=RoleOut, status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+"/{role_code}", response_model=RoleOut, status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_UPDATE]))],
 )
 async def update_role(role_code: str, role_in: RoleUpdate, db: Session = Depends(get_db)):
@@ -120,7 +119,7 @@ async def update_role(role_code: str, role_in: RoleUpdate, db: Session = Depends
 
 
 @router.post(
-"/{role_code}/permissions", response_model=RoleOut, status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+"/{role_code}/permissions", response_model=RoleOut, status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([
         Permissions.PERMISSION_MANAGE, Permissions.ROLE_MANAGE, Permissions.ROLE_UPDATE
     ]))],
@@ -160,7 +159,7 @@ async def assign_permissions_to_role(
 
 
 @router.get(
-"/{role_code}/permissions", response_model=List[PermissionsOut], status_code=status.HTTP_200_OK, tags=["Admin Roles"],
+"/{role_code}/permissions", response_model=List[PermissionsOut], status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([
         Permissions.PERMISSION_MANAGE, Permissions.ROLE_MANAGE, Permissions.ROLE_UPDATE
     ]))],
@@ -191,7 +190,7 @@ async def list_role_permissions(role_code: str, db: Session = Depends(get_db)):
 
 
 @router.delete(
-"/{role_code}", status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Roles"],
+"/{role_code}", status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(require_permissions([Permissions.ROLE_MANAGE, Permissions.ROLE_DELETE]))],
 )
 async def delete_role(role_code: str, db: Session = Depends(get_db)):

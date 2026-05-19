@@ -31,7 +31,7 @@ LocationCtrl = LocationController()
 @router.post(
 "",
     response_model=LocationOut, status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_permissions([Permissions.LOCATION_MANAGE, Permissions.LOCATION_CREATE]))],
+    dependencies=[Depends(require_permissions([Permissions.LOCATION_CREATE]))],
 )
 async def create_location(new_location: LocationCreate, db: Session = Depends(get_db)):
     """Create a new location."""
@@ -55,7 +55,7 @@ async def create_location(new_location: LocationCreate, db: Session = Depends(ge
 @router.get(
 "",
     status_code=status.HTTP_201_CREATED, response_model=List[LocationOut],
-    dependencies=[Depends(require_permissions([Permissions.LOCATION_MANAGE, Permissions.LOCATION_READ]))],
+    dependencies=[Depends(require_permissions([Permissions.LOCATION_READ]))],
 )
 async def get_locations(
     type_name: Optional[str] = Query(None, description="Filter by type (eg. region, prefecture, etc.)"),
@@ -85,7 +85,7 @@ async def get_locations(
 @router.get(
 "/hierarchy",
     response_model=List[LocationTreeOut], status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permissions([Permissions.LOCATION_MANAGE, Permissions.LOCATION_READ]))],
+    dependencies=[Depends(require_permissions([Permissions.LOCATION_READ]))],
 )
 async def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends(get_db)):
     """
@@ -109,7 +109,7 @@ async def get_hierarchy(location_id: Optional[int] = None, db: Session = Depends
 @router.get(
 "/{location_id}",
     response_model=LocationOut, status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permissions([Permissions.LOCATION_MANAGE, Permissions.LOCATION_READ]))],
+    dependencies=[Depends(require_permissions([Permissions.LOCATION_READ]))],
 )
 async def get_location(location_id: int, db: Session = Depends(get_db)):
     """Récupère une localisation par son ID"""
@@ -128,7 +128,7 @@ async def get_location(location_id: int, db: Session = Depends(get_db)):
 @router.get(
 "/{location_id}/children",
     response_model=List[LocationOut], status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permissions([Permissions.LOCATION_MANAGE, Permissions.LOCATION_READ]))],
+    dependencies=[Depends(require_permissions([Permissions.LOCATION_READ]))],
 )
 async def get_location_children(location_id: int, db: Session = Depends(get_db)):
     """Récupère toutes les sous-localisations d'une location"""
@@ -147,7 +147,7 @@ async def get_location_children(location_id: int, db: Session = Depends(get_db))
 @router.patch(
     "/{location_id}",
     response_model=LocationOut, status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permissions([Permissions.LOCATION_MANAGE, Permissions.LOCATION_UPDATE]))],
+    dependencies=[Depends(require_permissions([Permissions.LOCATION_UPDATE]))],
 )
 async def update_location(location_id: int, update_data: LocationUpdate, db: Session = Depends(get_db)):
 

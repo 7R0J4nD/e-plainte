@@ -1,7 +1,7 @@
 import logging
 
 from datetime import datetime
-from typing import Optional, Any, List
+from typing import Optional, Any
 
 from fastapi import UploadFile, HTTPException
 from sqlalchemy.orm import Session, joinedload
@@ -172,9 +172,11 @@ class ComplaintController:
     def create_complaint(db: Session, data: Any, current_staff_user):
 
         staff_writer_id = None
+        is_send_by_owner = True
 
         if current_staff_user is not None:
             staff_writer_id = current_staff_user.id
+            is_send_by_owner = False
 
             # Bloquer explicitement si l'utilisateur est un admin
             if current_staff_user.role_code == Role.ADMIN.value:
@@ -193,6 +195,7 @@ class ComplaintController:
             reference=ref,
             staff_writer_id=staff_writer_id,
             organization_id=org_id,
+            is_send_by_owner=is_send_by_owner
             **data.model_dump(exclude={"country_code"})
         )
 
@@ -283,6 +286,105 @@ class ComplaintController:
         db_complaint.assigned_staff.extend(valid_staff_to_assign)
 
         #db_complaint.status = ComplaintStatus.RECEIVED
+
+        db.commit()
+        db.refresh(db_complaint)
+
+        return db_complaint
+
+    @staticmethod
+    def unassign_complaint_from_staff_member(
+            db: Session,
+            complaint_id: int,
+            current_staff_user,
+            staff_member_id: str
+    ):
+        from src.users.models import Staff
+
+        # 1. Trouver la plainte
+        db_complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+        if not db_complaint:
+            raise RessourceNotFoundException("Complaint not found.")
+
+        # 2. Vérifier le profil de l'utilisateur actuel
+        current_profile = getattr(current_staff_user, 'staff_profile', None)
+        logging.info("Current profile: {}".format(current_profile))
+
+        if not current_profile:
+            raise UnprocessableActionException("Your user account has no staff profile.")
+
+        # 3. Vérifier que l'utilisateur actuel appartient à l'organisation de la plainte
+        if db_complaint.organization_id != current_staff_user.staff_profile.organization_id:
+            raise UnprocessableActionException(
+                "You are not authorized, you belong to a different organization than the one assigned to the complaint."
+            )
+
+        # 4. Vérifier que le membre à retirer existe
+        staff_to_remove = db.query(Staff).filter(Staff.id == staff_member_id).first()
+        if not staff_to_remove:
+            raise RessourceNotFoundException(f"Staff member with ID {staff_member_id} not found.")
+
+        # 5. Vérifier que le membre est bien assigné à cette plainte
+        if staff_to_remove not in db_complaint.assigned_staff:
+            raise ValueError("This staff member is not assigned to this complaint.")
+
+        # 6. Retirer le membre de la liste des assignés
+        db_complaint.assigned_staff.remove(staff_to_remove)
+
+        db.commit()
+        db.refresh(db_complaint)
+
+        logging.info(f"Staff member {staff_member_id} unassigned from complaint {complaint_id}")
+
+        return db_complaint
+
+    @staticmethod
+    def get_unassigned_complaints(db: Session, skip: int = 0, limit: int = 100):
+        """
+        Récupère les plaintes sans organisation assignée, triées par les plus anciennes d'abord.
+        """
+        from src.complaints.models import Complaint
+
+        unassigned_complaints = (
+            db.query(Complaint)
+            .filter(Complaint.organization_id.is_(None))
+            .order_by(Complaint.created_at.asc())  # Plus anciennes d'abord
+            .offset(skip)
+            .limit(limit)
+            .all()
+        )
+
+        return unassigned_complaints
+
+    @staticmethod
+    def manually_assign_organization(db: Session, complaint_id: int, organization_id: str, current_staff_user):
+        """
+        Assigne manuellement une organisation à une plainte.
+        """
+        from src.organizations.models import Organization
+
+        # 1. Vérifier que la plainte existe
+        db_complaint = db.query(Complaint).filter(Complaint.id == complaint_id).first()
+        if not db_complaint:
+            raise RessourceNotFoundException("Complaint not found.")
+
+        # 2. Vérifier que la plainte n'a pas déjà une organisation
+        if db_complaint.organization_id is not None:
+            raise UnprocessableActionException(
+                f"This complaint is already assigned to organization {db_complaint.organization_id}."
+            )
+
+        # 3. Vérifier les permissions de l'utilisateur courant
+        if not current_staff_user:
+            raise UnprocessableActionException("You must be logged in to perform this action.")
+
+        # 4. Vérifier que l'organisation cible existe
+        organization = db.query(Organization).filter(Organization.id == organization_id).first()
+        if not organization:
+            raise RessourceNotFoundException(f"Organization with ID {organization_id} not found.")
+
+        # 5. Assigner l'organisation
+        db_complaint.organization_id = organization_id
 
         db.commit()
         db.refresh(db_complaint)

@@ -1,4 +1,4 @@
-# models/permission.py
+
 from sqlalchemy import Column, String, DateTime, ForeignKey, Table
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship

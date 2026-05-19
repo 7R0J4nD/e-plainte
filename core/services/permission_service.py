@@ -1,9 +1,9 @@
 
-from typing import List, Dict
+from typing import List
 
 from sqlalchemy.orm import Session
 
-from core.models.permission import Permission, Role, role_permission
+from core.models.permission import Permission, Role
 from core.permissions import ROLE_PERMISSIONS, Permissions
 
 from src.users.models import User
