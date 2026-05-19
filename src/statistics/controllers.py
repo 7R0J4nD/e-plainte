@@ -1,9 +1,9 @@
+
 from sqlalchemy import func
 from datetime import datetime, timedelta
 from sqlalchemy import func, case
 from sqlalchemy.orm import Session
 
-from functools import lru_cache
 
 from src.complaints.models import Complaint, ComplaintFollowUp, ComplaintCategory
 from src.organizations.models import Organization
@@ -50,6 +50,10 @@ class StatsController_old:
 
 
 class StatsController:
+
+    @staticmethod
+    def list_monthly_report(db: Session):
+        return db.query(Statistic).order_by(Statistic.created_at.desc()).all()
 
     @staticmethod
     def get_realtime_metrics(db: Session):
@@ -154,3 +158,53 @@ class StatsController:
             "top_categories": top_categories,
             "generated_at": now.isoformat()
         }
+
+
+    @staticmethod
+    def generate_monthly_report(db: Session, organization_id: int = None):
+        from datetime import datetime
+
+        # Base query
+        query = db.query(Complaint)
+        if organization_id:
+            query = query.filter(Complaint.organization_id == organization_id)
+        total = query.count()
+
+        # Délai moyen de résolution
+        resolution_query = db.query(func.avg(ComplaintFollowUp.resolution_time)).filter(
+            ComplaintFollowUp.closing_date.isnot(None)  # ← Alternative avec isnot()
+        )
+
+        if organization_id:
+            resolution_query = resolution_query.join(Complaint).filter(Complaint.organization_id == organization_id)
+
+        avg_result = resolution_query.scalar() or 0
+
+        if hasattr(avg_result, 'total_seconds'):
+            avg_days = round(avg_result.total_seconds() / 86400, 1)
+        else:
+            avg_days = round(float(avg_result), 1) if avg_result else 0
+
+        # SLA
+        sla_query = db.query(ComplaintFollowUp).join(Complaint).join(Organization).filter(
+            ComplaintFollowUp.closing_date.isnot(None),
+            ComplaintFollowUp.resolution_time <= Organization.resolution_time
+        )
+
+        if organization_id:
+            sla_query = sla_query.filter(Complaint.organization_id == organization_id)
+
+        on_time = sla_query.count()
+        taux_sla = round((on_time / total * 100), 2) if total > 0 else 0
+
+        report = Statistic(
+            period=datetime.now().strftime("%B %Y"),
+            received_complaints=total,
+            sla_compliance_rate=taux_sla,
+            average_resolution_time=avg_days
+        )
+        db.add(report)
+        db.commit()
+        db.refresh(report)
+
+        return report

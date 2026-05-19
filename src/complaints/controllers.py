@@ -357,7 +357,7 @@ class ComplaintController:
         return unassigned_complaints
 
     @staticmethod
-    def manually_assign_organization(db: Session, complaint_id: int, organization_id: str, current_staff_user):
+    def manually_assign_organization(db: Session, complaint_id: int, organization_id: int, current_staff_user):
         """
         Assigne manuellement une organisation à une plainte.
         """

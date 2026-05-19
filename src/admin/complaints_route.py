@@ -173,7 +173,7 @@ def get_staff_member_assigned_complaints(
 )
 def manually_assign_organization(
     complaint_id: int,
-    organization_id: str = Body(..., embed=True),
+    organization_id: int = Body(..., embed=True),
     db: Session = Depends(get_db),
     current_staff_user = Depends(get_current_user)
 ):
