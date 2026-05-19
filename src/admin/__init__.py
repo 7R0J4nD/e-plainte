@@ -2,6 +2,7 @@
 from fastapi import APIRouter
 
 from .users_and_roles_route import router as users_router
+from .users_route import router as users_router
 from .locations_route import router as locations_router
 from .locations_type_route import router as locations_type_router
 from .complaints_route import router as complaints_router
