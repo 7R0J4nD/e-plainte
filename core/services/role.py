@@ -76,6 +76,7 @@ class RoleController:
 
     @staticmethod
     def update_users_role(db: Session, code: str, user_id: str):
+        code = code.upper()
         if code == "ADMIN":
             raise UnprocessableActionException("Access denied xxx !!! Only SYSTEM ADMIN can have ADMIN role.")
 

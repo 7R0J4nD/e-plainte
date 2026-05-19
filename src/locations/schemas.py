@@ -60,6 +60,10 @@ from typing import Optional, List, Dict, Any
 from datetime import datetime
 
 
+
+class LocationTypeBaseSimple(BaseModel):
+    name: str = Field(..., min_length=1, max_length=50, description="Slug unique: 'region', 'prefecture'")
+
 # ============ LocationType Schemas ============
 class LocationTypeBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=50, description="Slug unique: 'region', 'prefecture'")

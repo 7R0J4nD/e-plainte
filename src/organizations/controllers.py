@@ -1,7 +1,9 @@
 
-from sqlalchemy.orm import Session
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, joinedload
 
 from src.locations.models import Location
+from src.complaints.models import ComplaintCategory
 from .models import Organization, OrganizationCompetence
 from .schemas import OrganizationCreate, OrganizationUpdate, OrganizationCompetenceCreate
 from core.exceptions import RessourceNotFoundException, RessourceAlreadyExistsException
@@ -151,7 +153,7 @@ class OrganizationController:
 
 class CompetenceController:
     @staticmethod
-    def assign_competence(db: Session, data: OrganizationCompetenceCreate):
+    def assign_competence_old(db: Session, data: OrganizationCompetenceCreate):
         # Vérifier si la règle existe déjà pour éviter les doublons
         existing = db.query(OrganizationCompetence).filter(
             OrganizationCompetence.organization_id == data.organization_id,
@@ -160,6 +162,7 @@ class CompetenceController:
         ).first()
 
         if existing:
+            #:todo existe
             return existing
 
         new_rule = OrganizationCompetence(**data.model_dump())
@@ -167,15 +170,72 @@ class CompetenceController:
         db.commit()
         db.refresh(new_rule)
 
-        new_rule.organization_name = new_rule.organization.name
-        new_rule.category_name = new_rule.category.name
-        new_rule.location_name = new_rule.location.name
+        #:todo sortie à revoir
+        #new_rule.organization_name = new_rule.organization.name
+        #new_rule.category_name = new_rule.category.name
+        #new_rule.location_name = new_rule.location.name
 
         return new_rule
 
+
+
     @staticmethod
-    def get_all_competences(db: Session):
+    def assign_competence(db: Session, data: OrganizationCompetenceCreate) -> OrganizationCompetence:
+        # 1. Vérification des doublons
+        existing = db.query(OrganizationCompetence).filter(
+            OrganizationCompetence.organization_id == data.organization_id,
+            OrganizationCompetence.category_id == data.category_id,
+            OrganizationCompetence.location_id == data.location_id
+        ).first()
+
+        if existing:
+            # Recharger avec les relations pour le schéma de sortie
+            return db.query(OrganizationCompetence).options(
+                joinedload(OrganizationCompetence.organization),
+                joinedload(OrganizationCompetence.category),
+                joinedload(OrganizationCompetence.location)
+            ).filter(OrganizationCompetence.id == existing.id).first()
+
+        # 2. Création de la nouvelle règle
+        new_rule = OrganizationCompetence(**data.model_dump())
+        db.add(new_rule)
+        db.commit()
+
+        # 3. Rechargement forcé avec toutes les relations incluses
+        return db.query(OrganizationCompetence).options(
+            joinedload(OrganizationCompetence.organization),
+            joinedload(OrganizationCompetence.category),
+            joinedload(OrganizationCompetence.location)
+        ).filter(OrganizationCompetence.id == new_rule.id).first()
+
+    @staticmethod
+    def get_all_competences_old(db: Session):
         return db.query(OrganizationCompetence).all()
+
+    @staticmethod
+    def get_all_competences(db: Session, skip: int = 0, limit: int = 10, search: str = None):
+        # 1. Base de la requête avec chargement immédiat des relations (Eager Loading)
+        query = db.query(OrganizationCompetence).options(
+            joinedload(OrganizationCompetence.organization),
+            joinedload(OrganizationCompetence.category),
+            joinedload(OrganizationCompetence.location)
+        )
+
+        # 2. Filtrage par mot-clé (Recherche textuelle)
+        if search:
+            search_filter = f"%{search}%"
+            query = query.join(OrganizationCompetence.organization) \
+                .join(OrganizationCompetence.category) \
+                .filter(
+                or_(
+                    OrganizationCompetence.label.ilike(search_filter),
+                    Organization.name.ilike(search_filter),  # Adaptez selon le nom du champ dans Organization
+                    ComplaintCategory.name.ilike(search_filter)  # Adaptez selon le nom du champ dans ComplaintCategory
+                )
+            )
+
+        # 3. Pagination et exécution
+        return query.offset(skip).limit(limit).all()
 
     @staticmethod
     def delete_competence(db: Session, competence_id: int):

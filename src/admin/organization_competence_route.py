@@ -14,7 +14,7 @@ from src.auth.controllers import AuthController
 
 
 
-from src.organizations.schemas import OrganizationOut, OrganizationCreate, OrganizationUpdate, OrganizationCompetenceOut, OrganizationCompetenceCreate
+from src.organizations.schemas import OrganizationUpdate, OrganizationCompetenceOut, OrganizationCompetenceCreate
 from src.organizations.controllers import OrganizationController, CompetenceController
 
 from src.complaints.controllers import ComplaintCategoryController, ComplaintController
@@ -29,7 +29,9 @@ ComplaintCCtrl = ComplaintCategoryController()
 
 
 
-@router.post("")
+@router.post(
+    "", status_code=status.HTTP_201_CREATED, response_model=OrganizationCompetenceOut
+)
 def create_competence_rule(
     data: OrganizationCompetenceCreate,
     db: Session = Depends(get_db)
@@ -37,15 +39,39 @@ def create_competence_rule(
     """
     Définit quelle organisation gère quel type de plainte dans quelle zone.
     """
-    return CompetenceController.assign_competence(db, data)
+    try:
+        return CompetenceController.assign_competence(db, data)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to create competence rule ! {str(e)}"
+        ) from e
 
 
-@router.get("", response_model=List[OrganizationCompetenceOut], tags=["Admin Organizations Competences"])
-def list_competence_rules(db: Session = Depends(get_db)):
-    return CompetenceController.get_all_competences(db)
+@router.get("", response_model=List[OrganizationCompetenceOut])
+def list_competence_rules(
+    db: Session = Depends(get_db),
+    skip: int = Query(0, ge=0, description="Nombre d'éléments à sauter"),
+    limit: int = Query(10, ge=1, le=100, description="Nombre maximum d'éléments à retourner"),
+    search: Optional[str] = Query(None, description="Mot-clé pour filtrer par label, organisation ou catégorie")
+):
+    try:
+        return CompetenceController.get_all_competences(
+            db=db,
+            skip=skip,
+            limit=limit,
+            search=search
+        )
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve competence rule ! {str(e)}"
+        ) from e
 
 
-@router.delete("/{competence_id}", status_code=204, tags=["Admin Organizations Competences"])
+@router.delete("/{competence_id}", status_code=204)
 def remove_competence_rule(
     competence_id: int,
     db: Session = Depends(get_db)

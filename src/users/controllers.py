@@ -157,7 +157,9 @@ class UserController:
 
     @staticmethod
     def update_user_profile(db: Session, user_id: str, profile_data: UserUpdateProfile):
-        db_user = db.query(User).filter(User.id == user_id, User.is_profile_completed == False).first()
+        q = db.query(User)
+        db_user = q.filter(User.id == user_id, User.is_profile_completed == False, User.is_system_user==False).first()
+
         if not db_user:
             return None
 

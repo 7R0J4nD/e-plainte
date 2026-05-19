@@ -25,6 +25,9 @@ class ComplaintCategoryUpdate(BaseModel):
     score: int
 
 
+class ComplaintCategoryOutSimple(BaseModel):
+    name: str
+
 class ComplaintCategoryOut(BaseModel):
     id: int
     name: str

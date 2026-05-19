@@ -3,9 +3,14 @@ from datetime import timedelta
 from pydantic import BaseModel, field_validator
 from typing import Optional
 
+from src.locations.schemas import LocationTypeBaseSimple
+from src.complaints.schemas import ComplaintCategoryOutSimple
 
 
 
+class OrganizationBaseSimple(BaseModel):
+    name: str
+    code: str
 
 class OrganizationBase(BaseModel):
     name: str
@@ -73,10 +78,10 @@ class OrganizationCompetenceCreate(OrganizationCompetenceBase):
 
 class OrganizationCompetenceOut(OrganizationCompetenceBase):
     id: int
-    # On pourra ajouter les noms pour le front-end
-    organization_name: Optional[str] = None
-    category_name: Optional[str] = None
-    location_name: Optional[str] = None
+    # Changement des noms pour matcher les relations du modèle
+    organization: OrganizationBaseSimple
+    category: ComplaintCategoryOutSimple
+    location: Optional[LocationTypeBaseSimple] = None # Optional car nullable dans le modèle
     label: Optional[str] = None
 
     class Config:
