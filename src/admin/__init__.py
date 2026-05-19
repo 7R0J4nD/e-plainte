@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter
 
+from .permissions_route import router as permissions_router
 from .users_and_roles_route import router as users_router
 from .users_route import router as users_router
 from .roles_route import router as roles_router
@@ -15,7 +16,8 @@ from .sts_route import router as sts_router
 admin_router = APIRouter()
 
 # Chaque route dynamique sera isolée derrière son préfixe
-admin_router.include_router(roles_route, prefix="/roles", tags=["Admin Roles"])
+admin_router.include_router(permissions_router, prefix="/permissions", tags=["Admin Permissions"])
+admin_router.include_router(roles_router, prefix="/roles", tags=["Admin Roles"])
 admin_router.include_router(users_router, prefix="/users", tags=["Admin Users"])
 admin_router.include_router(locations_router, prefix="/locations", tags=["Admin Locations"])
 admin_router.include_router(locations_router, prefix="/locations-types", tags=["Admin Locations Type"])
