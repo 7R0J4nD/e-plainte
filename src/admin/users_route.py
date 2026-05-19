@@ -5,24 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from core.database import get_db
 from core.permissions import Permissions
 from core.services.role import RoleController
-from core.services.permission_service import PermissionService
 from core.schemas.role import UserRoleUpdate
 
 from core.dependencies import require_permissions
-from core.exceptions import (
-    UserNotFoundException, RessourceNotFoundException,
-    UnprocessableActionException
-)
+from core.exceptions import UserNotFoundException, RessourceNotFoundException, UnprocessableActionException
 
 from src.users.controllers import UserController
-from src.users.controllers import StaffController
 from src.users.schemas import UserOut
 
 router = APIRouter()
 
-PermissionCtrl = PermissionService()
 UserCtrl = UserController()
-StaffCtrl = StaffController()
 RoleCtrl = RoleController()
 
 
