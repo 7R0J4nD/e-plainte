@@ -92,7 +92,7 @@ def list_complaint_categories(db: Session = Depends(get_db)):
 
 
 # ============================================================
-# ROUTES DYNAMIQUES (avec paramètres) - Déclarées EN DERNIER
+# ROUTES DYNAMIC (avec paramètres) - Déclarées EN DERNIER
 # ============================================================
 
 @router.get(

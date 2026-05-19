@@ -23,7 +23,7 @@ StatsCtrl = StatsController()
 
 
 
-@router.get("/stats/dashboard", response_model=GlobalStatsOut, tags=["Admin Statistics"])
+@router.get("/dashboard", response_model=GlobalStatsOut, tags=["Admin Statistics"])
 def get_dashboard_stats(db: Session = Depends(get_db)):
     """
     Récupère les statistiques en temps réel pour le Dashboard Admin.
@@ -31,14 +31,14 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     return StatsCtrl.get_realtime_metrics(db)
 
 
-@router.get("/stats/reports", response_model=List[ReportSummaryOut], tags=["Admin Statistics"])
+@router.get("/reports", response_model=List[ReportSummaryOut], tags=["Admin Statistics"])
 def list_reports(db: Session = Depends(get_db)):
     """
     Liste les rapports statistiques mensuels enregistrés.
     """
     return StatsController.list_monthly_report(db)
 
-@router.post("/stats/generate-report", tags=["Admin Statistics"])
+@router.post("/generate-report", tags=["Admin Statistics"])
 def trigger_report_generation(db: Session = Depends(get_db)):
     """
     Force la génération d'un nouveau rapport statistique à l'instant T.

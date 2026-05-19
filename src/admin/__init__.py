@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from .users_and_roles_route import router as users_router
 from .locations_route import router as locations_router
+from .locations_type_route import router as locations_type_router
 from .complaints_route import router as complaints_router
 from .organizations_route import router as organizations_router
 from .organization_competence_route import router as organization_competence_router
@@ -14,8 +15,9 @@ admin_router = APIRouter()
 # Chaque route dynamique sera isolée derrière son préfixe
 admin_router.include_router(users_router, prefix="/users", tags=["Admin Users"])
 admin_router.include_router(locations_router, prefix="/locations", tags=["Admin Locations"])
+admin_router.include_router(locations_router, prefix="/locations-type", tags=["Admin Locations Type"])
 admin_router.include_router(complaints_router, prefix="/complaints", tags=["Admin Complaints"])
 admin_router.include_router(complaints_categories_router, prefix="/category-complaints", tags=["Admin Complaints Category"])
 admin_router.include_router(organizations_router, prefix="/organizations", tags=["Admin Organizations"])
 admin_router.include_router(organization_competence_router, prefix="/org-competences", tags=["Admin Organizations Competences"])
-admin_router.include_router(sts_router, prefix="/statistics", tags=["Admin Statistics"])
+admin_router.include_router(sts_router, prefix="/stats", tags=["Admin Statistics"])
