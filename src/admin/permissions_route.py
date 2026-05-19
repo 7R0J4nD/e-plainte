@@ -37,7 +37,7 @@ RoleCtrl = RoleController()
 """
 
 @router.get(
-"/permissions", status_code=status.HTTP_200_OK, response_model=List[PermissionsOut], tags=["Admin Permissions"],
+"", status_code=status.HTTP_200_OK, response_model=List[PermissionsOut], tags=["Admin Permissions"],
     dependencies=[Depends(require_permissions([Permissions.PERMISSION_MANAGE, Permissions.PERMISSION_READ]))],
 )
 async def list_permissions(db: Session = Depends(get_db)):
