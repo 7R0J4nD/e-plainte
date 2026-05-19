@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from pydantic import BaseModel, field_validator
 from typing import Optional
 
@@ -9,6 +11,7 @@ class OrganizationBase(BaseModel):
     name: str
     code: str
     location_id: int
+    resolution_time: timedelta
     description: Optional[str] = None
     parent_id: Optional[int] = None
 
@@ -40,12 +43,15 @@ class OrganizationCreate(OrganizationBase):
 class OrganizationUpdate(BaseModel):
     name: Optional[str] = None
     code: Optional[str] = None
+    resolution_time: Optional[timedelta] = None
     description: Optional[str] = None
     location_id: Optional[int] = None
 
 
 class OrganizationOut(OrganizationBase):
     id: int
+
+    resolution_time: Optional[timedelta] = None
 
     # Optionnel : pour voir les sous-entités dans l'API
     # sub_organizations: List["OrganizationOut"] = []

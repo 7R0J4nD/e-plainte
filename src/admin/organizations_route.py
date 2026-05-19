@@ -27,8 +27,8 @@ ComplaintCtrl = ComplaintController()
                 ADMIN ROUTES WHO CAN MANAGE ORGANIZATIONS
 """
 @router.post(
-"/organizations", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_CREATE]))],
-    response_model=OrganizationOut, status_code=status.HTTP_201_CREATED, tags=["Admin Organizations"]
+"", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_CREATE]))],
+    response_model=OrganizationOut, status_code=status.HTTP_201_CREATED
 )
 def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db)):
     """Créer un nouvel organe de gestion (Réservé aux admins en théorie)."""
@@ -44,8 +44,8 @@ def create_organization(org_in: OrganizationCreate, db: Session = Depends(get_db
 
 
 @router.get(
-"/organizations", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ]))],
-    response_model=List[OrganizationOut], tags=["Admin Organizations"], status_code=status.HTTP_200_OK
+"", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ]))],
+    response_model=List[OrganizationOut], status_code=status.HTTP_200_OK
 )
 def list_organizations(db: Session = Depends(get_db)):
     """Récupérer la liste de tous les organes de gestion."""
@@ -57,7 +57,7 @@ def list_organizations(db: Session = Depends(get_db)):
 
 
 @router.get(
-"/organizations/{org_id}/membership", tags=["Admin Organizations"], status_code=status.HTTP_200_OK,
+"/{org_id}/membership", status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ, Permissions.USER_READ]))],
 )
 def list_organizations_staff_member(org_id: int, db: Session = Depends(get_db)):
@@ -70,8 +70,8 @@ def list_organizations_staff_member(org_id: int, db: Session = Depends(get_db)):
 
 
 @router.get(
-"/organizations/{org_id}", response_model=OrganizationOut, status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ]))], tags=["Admin Organizations"],
+"/{org_id}", response_model=OrganizationOut, status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ]))],
 )
 def get_organization(org_id: int, db: Session = Depends(get_db)):
     """Récupérer les détails d'une organisation spécifique."""
@@ -87,8 +87,8 @@ def get_organization(org_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch(
-"/organizations/{org_id}", response_model=OrganizationOut, status_code=status.HTTP_200_OK,
-    dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_UPDATE]))], tags=["Admin Organizations"],
+"/{org_id}", response_model=OrganizationOut, status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_UPDATE]))],
 )
 def update_organization(org_id: int, update_org: OrganizationUpdate, db: Session = Depends(get_db)):
 
@@ -105,8 +105,8 @@ def update_organization(org_id: int, update_org: OrganizationUpdate, db: Session
 
 
 @router.delete(
-"/organizations/{org_id}", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_DELETE]))],
-    status_code=status.HTTP_204_NO_CONTENT, tags=["Admin Organizations"]
+"/{org_id}", dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_DELETE]))],
+    status_code=status.HTTP_204_NO_CONTENT
 )
 def delete_organization(org_id: int, db: Session = Depends(get_db)):
     """Delete an organization"""
@@ -120,7 +120,7 @@ def delete_organization(org_id: int, db: Session = Depends(get_db)):
 
 
 @router.get(
-"/organizations/{org_id}/complaints", response_model=List[ComplaintOut], tags=["Admin Organizations"],
+"/{org_id}/complaints", response_model=List[ComplaintOut],
     dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ]))], status_code=status.HTTP_200_OK
 )
 def read_organization_complaints(
@@ -146,7 +146,7 @@ def read_organization_complaints(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve organization's complaints ! {e}") from e
 
 # ROUTE 2 : Récupérer les statistiques / le décompte des plaintes d'une organisation
-@router.get("/organizations/{org_id}/complaints/stats", tags=["Admin Organizations"])
+@router.get("/{org_id}/complaints/stats")
 def read_organization_complaint_stats(
     organization_id: int,
     db: Session = Depends(get_db)

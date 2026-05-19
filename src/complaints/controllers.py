@@ -68,12 +68,19 @@ class ComplaintCategoryController:
     @staticmethod
     def delete_category(db: Session, cat_complaint_id: int):
         db_cat_complaint = db.query(ComplaintCategory).filter(ComplaintCategory.id == cat_complaint_id).first()
-        if db_cat_complaint:
-            db.delete(db_cat_complaint)
-            db.commit()
-            return True
 
-        raise RessourceNotFoundException
+        if not db_cat_complaint:
+            raise RessourceNotFoundException
+
+        # Check if there are any complaints using this category
+        existing_complaints = db.query(Complaint).filter(Complaint.category_id == cat_complaint_id).first()
+
+        if existing_complaints:
+            raise UnprocessableActionException("Cannot delete category: there are complaints associated with this category")
+
+        db.delete(db_cat_complaint)
+        db.commit()
+        return True
 
 
 
