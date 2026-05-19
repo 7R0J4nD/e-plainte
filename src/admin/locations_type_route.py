@@ -27,7 +27,7 @@ LocationTCtrl = LocationTypeController()
                    --- LOCATION TYPES ENDPOINTS ---
 """
 @router.post(
-"/locations-types",
+"",
     response_model=LocationTypeOut, status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_permissions([Permissions.LOCATION_TYPE_MANAGE, Permissions.LOCATION_TYPE_CREATE]))],
 )
@@ -59,7 +59,7 @@ async def create_location_type(data: LocationTypeCreate, db: Session = Depends(g
 
 
 @router.get(
-"/locations-types",
+"",
     response_model=List[LocationTypeOut], status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([Permissions.LOCATION_TYPE_MANAGE, Permissions.LOCATION_TYPE_READ]))],
 )
@@ -81,7 +81,7 @@ async def get_location_types(
 
 
 @router.get(
-"/locations-types/{type_id}",
+"/{type_id}",
     response_model=LocationTypeOut, status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([Permissions.LOCATION_TYPE_MANAGE, Permissions.LOCATION_TYPE_READ]))],
 )
@@ -101,7 +101,7 @@ async def get_location_type(type_id: int, db: Session = Depends(get_db)):
 
 
 @router.put(
-    "/locations-types/types/{type_id}",
+    "/types/{type_id}",
     response_model=LocationTypeOut, status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([Permissions.LOCATION_TYPE_MANAGE, Permissions.LOCATION_TYPE_UPDATE]))],
 )
@@ -123,7 +123,7 @@ async def update_location_type(type_id: int, data: LocationTypeUpdate, db: Sessi
 
 
 @router.delete(
-"/locations-types/types/{type_id}",
+"/types/{type_id}",
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_permissions([Permissions.LOCATION_TYPE_MANAGE, Permissions.LOCATION_TYPE_DELETE]))],
 

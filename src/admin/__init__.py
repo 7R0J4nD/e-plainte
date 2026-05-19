@@ -15,7 +15,7 @@ admin_router = APIRouter()
 # Chaque route dynamique sera isolée derrière son préfixe
 admin_router.include_router(users_router, prefix="/users", tags=["Admin Users"])
 admin_router.include_router(locations_router, prefix="/locations", tags=["Admin Locations"])
-admin_router.include_router(locations_router, prefix="/locations-type", tags=["Admin Locations Type"])
+admin_router.include_router(locations_router, prefix="/locations-types", tags=["Admin Locations Type"])
 admin_router.include_router(complaints_router, prefix="/complaints", tags=["Admin Complaints"])
 admin_router.include_router(complaints_categories_router, prefix="/category-complaints", tags=["Admin Complaints Category"])
 admin_router.include_router(organizations_router, prefix="/organizations", tags=["Admin Organizations"])
