@@ -30,17 +30,17 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
     """
     return StatsCtrl.get_realtime_metrics(db)
 
-
+"""
 @router.get("/reports", response_model=List[ReportSummaryOut], tags=["Admin Statistics"])
 def list_reports(db: Session = Depends(get_db)):
-    """
-    Liste les rapports statistiques mensuels enregistrés.
-    """
+    
+    #Liste les rapports statistiques mensuels enregistrés.
+    
     return StatsController.list_monthly_report(db)
 
 @router.post("/generate-report", tags=["Admin Statistics"])
 def trigger_report_generation(db: Session = Depends(get_db)):
-    """
-    Force la génération d'un nouveau rapport statistique à l'instant T.
-    """
-    return StatsCtrl.generate_monthly_report(db)
+    
+    #Force la génération d'un nouveau rapport statistique à l'instant T.
+    
+    return StatsCtrl.generate_monthly_report(db)"""

@@ -6,7 +6,7 @@ from src.locations.models import Location
 from src.complaints.models import ComplaintCategory
 from .models import Organization, OrganizationCompetence
 from .schemas import OrganizationCreate, OrganizationUpdate, OrganizationCompetenceCreate
-from core.exceptions import RessourceNotFoundException, RessourceAlreadyExistsException
+from core.exceptions import RessourceNotFoundException, RessourceAlreadyExistsException, UnprocessableActionException
 
 
 
@@ -133,12 +133,23 @@ class OrganizationController:
 
     @staticmethod
     def delete_organization(db: Session, organization_id: int):
+        from ..users.models import Staff
+        # 1. Vérifier si l'organisation existe
         db_organization = db.query(Organization).filter(Organization.id == organization_id).first()
-        if db_organization:
-            db.delete(db_organization)
-            db.commit()
-            return True
-        return False
+        if not db_organization:
+            raise RessourceNotFoundException
+
+        # 2. Vérifier si l'organisation contient des membres de staff
+        staff_exists = db.query(Staff).filter(Staff.organization_id == organization_id).first() is not None
+        if staff_exists:
+            raise UnprocessableActionException(
+                "Impossible de supprimer : cette organisation contient encore des membres du personnel."
+            )
+
+        # 3. Suppression si toutes les conditions sont remplies
+        db.delete(db_organization)
+        db.commit()
+        return True
 
     @staticmethod
     def membership(db: Session, org_id: int):
