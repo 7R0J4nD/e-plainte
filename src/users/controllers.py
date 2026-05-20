@@ -4,12 +4,12 @@ from sqlalchemy.orm import Session
 
 from pydantic import EmailStr
 
-from core.exceptions import UserAlreadyExistsException, UserNotFoundException, UnprocessableActionException
+from core.exceptions import UserAlreadyExistsException, UnprocessableActionException, RessourceNotFoundException
 
 from core.models.permission import Role
 
 from src.users.models import User, Staff
-from src.users.schemas import UserCreate, UserUpdateProfile, PromoteToStaff
+from src.users.schemas import UserCreate, UserUpdateProfile, PromoteToStaff, PasswordChangeRequest, UserUpdateRequest
 
 
 
@@ -62,7 +62,7 @@ class StaffController:
             user.role_code = "STAFF"
 
         else:
-            # S'il existait déjà (ex: ancien employé), on le réactive
+            # S'il existait déjà (ex : ancien employé), on le réactive
             user.staff_profile.status = "ACTIVE"
             user.staff_profile.hiring_date = data.hiring_date or datetime.now()
 
@@ -157,6 +157,18 @@ class UserController:
 
     @staticmethod
     def update_user_profile(db: Session, user_id: str, profile_data: UserUpdateProfile):
+        """
+        Permet à l'utilisateur de complèter son profile et de definir un mot de passe juste après son inscription par
+        email.
+        Args:
+            db: Session
+            user_id: str
+            profile_data: UserUpdateProfile
+
+        Returns:
+            user: User
+
+        """
         q = db.query(User)
         db_user = q.filter(User.id == user_id, User.is_profile_completed == False, User.is_system_user==False).first()
 
@@ -165,8 +177,8 @@ class UserController:
 
         hashed_password = User.hash_password(profile_data.password)
 
-        db_user.first_name = profile_data.first_name
-        db_user.last_name = profile_data.last_name
+        db_user.first_name = profile_data.first_name.title()
+        db_user.last_name = profile_data.last_name.upper()
         db_user.hashed_password = hashed_password
         db_user.is_profile_completed = True
         db_user.is_active = True  # L'utilisateur peut maintenant se connecter
@@ -175,8 +187,52 @@ class UserController:
         db.refresh(db_user)
         return db_user
 
-    # todo: Ajout de l'user update : lastname or firstname
-    #todo : update user' password
+    @staticmethod
+    def update_user(db: Session, current_user: User, profile_data: UserUpdateRequest):
+        """
+        Permet à l'utilisateur de mèttre à jour ses infos.
+
+        Args:
+            db: Session
+            current_user: User
+            profile_data: UserUpdateRequest
+
+        Returns:
+            user: User
+
+        """
+        db_user = db.query(User).filter(User.id == current_user.id).first()
+        if not db_user:
+            raise RessourceNotFoundException
+        # Mise à jour dynamique des champs fournis
+
+        if profile_data.first_name is not None:
+            db_user.first_name = profile_data.first_name.title()
+
+        if profile_data.last_name is not None:
+            db_user.last_name = profile_data.last_name.upper()
+
+        db.commit()
+        db.refresh(db_user)
+        return db_user
+
+    @staticmethod
+    def change_password(db: Session, current_user: User, password_data: PasswordChangeRequest):
+        # 1. Récupérer l'utilisateur en base
+        db_user = db.query(User).filter(User.id == current_user.id).first()
+        if not db_user:
+            raise RessourceNotFoundException
+
+        # 2. Vérifier si l'ancien mot de passe est correct
+        if not User().verify_password(password_data.old_password):
+            raise UnprocessableActionException("Incorrect old password !")
+
+        # 3. Hacher et mettre à jour le nouveau mot de passe
+        db_user.hashed_password = User.hash_password(password_data.new_password)
+
+        db.commit()
+        db.refresh(db_user)
+        return db_user
 
     @staticmethod
     def soft_delete_user(db: Session, user_id: str) -> bool:
@@ -210,7 +266,7 @@ class UserController:
 
         new_hashed_password = User.hash_password(new_password)
         user.hashed_password = new_hashed_password
-        user.updated_at = datetime.utcnow()
+        user.updated_at = datetime.now()
         db.commit()
         return True
 

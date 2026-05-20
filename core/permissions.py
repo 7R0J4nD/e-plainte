@@ -21,6 +21,8 @@ class Resource(str, Enum):
     COMPLAINT_CATEGORY = "complaint_category"
     COMPLAINT = "complaint"
     ORGANIZATION = "organization"
+    ORG_COMPETENCE = "competence_organization"
+    STATISTIC = "statistic"
 
 
 class Action(str, Enum):
@@ -100,6 +102,17 @@ class Permissions:
     ORG_DELETE = f"{Resource.ORGANIZATION.value}:{Action.DELETE.value}"
     ORG_MANAGE = f"{Resource.ORGANIZATION.value}:{Action.MANAGE.value}"
 
+    # --- ORGANIZATION COMPETENCE ---
+    COMPETENCE_ORG_CREATE = f"{Resource.ORG_COMPETENCE.value}:{Action.CREATE.value}"
+    COMPETENCE_ORG_READ = f"{Resource.ORG_COMPETENCE.value}:{Action.READ.value}"
+    COMPETENCE_ORG_UPDATE = f"{Resource.ORG_COMPETENCE.value}:{Action.UPDATE.value}"
+    COMPETENCE_ORG_DELETE = f"{Resource.ORG_COMPETENCE.value}:{Action.DELETE.value}"
+    COMPETENCE_ORG_MANAGE = f"{Resource.ORG_COMPETENCE.value}:{Action.MANAGE.value}"
+
+    # --- STATISTIC ---
+    STATISTIC_READ = f"{Resource.STATISTIC.value}:{Action.READ.value}"
+    STATISTIC_MANAGE = f"{Resource.STATISTIC.value}:{Action.MANAGE.value}"
+
     @classmethod
     def get_all(cls):
         """Retourne la liste de toutes les permissions définies explicitement dans la classe"""
@@ -125,7 +138,9 @@ ROLE_PERMISSIONS = [
             Permissions.LOCATION_MANAGE,
             Permissions.COMPLAINT_CAT_MANAGE,
             Permissions.COMPLAINT_MANAGE,
-            Permissions.ORG_MANAGE
+            Permissions.ORG_MANAGE,
+            Permissions.COMPETENCE_ORG_MANAGE,
+            Permissions.STATISTIC_MANAGE
         ],
         "description": "Full system access with this role.",
     },
@@ -146,15 +161,15 @@ ROLE_PERMISSIONS = [
     },
 
     {
-            "role_code": "STAFF",
-            "label": "Staff member",
-            "permissions": [
-                Permissions.USER_READ,
-                Permissions.STAFF_READ,
-                Permissions.LOCATION_READ,
-            ],
-            "description": "Simple staff profile rôle.",
-        },
+        "role_code": "STAFF",
+        "label": "Staff member",
+        "permissions": [
+            Permissions.USER_READ,
+            Permissions.STAFF_READ,
+            Permissions.LOCATION_READ,
+        ],
+        "description": "Simple staff profile rôle.",
+    },
 
     {
         "role_code": "USER",

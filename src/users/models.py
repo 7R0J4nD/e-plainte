@@ -73,6 +73,3 @@ class Staff(Base):
     user = relationship("User", back_populates="staff_profile")
     organization = relationship("Organization", back_populates="staff_members")
 
-    # supprimé pour le moment, je ne vois pas trop l'importance
-    # location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
-    #location = relationship("Location")

@@ -120,8 +120,12 @@ def delete_organization(org_id: int, db: Session = Depends(get_db)):
 
 
 @router.get(
-"/{org_id}/complaints", response_model=List[ComplaintOut],
-    dependencies=[Depends(require_permissions([Permissions.ORG_MANAGE, Permissions.ORG_READ]))], status_code=status.HTTP_200_OK
+"/{org_id}/complaints", response_model=List[ComplaintOut], status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_permissions([
+        Permissions.ORG_MANAGE, Permissions.ORG_READ,
+        Permissions.COMPLAINT_MANAGE, Permissions.COMPLAINT_READ,
+        Permissions.COMPLAINT_ASSIGN
+    ]))],
 )
 def read_organization_complaints(
     org_id: int,
@@ -146,7 +150,10 @@ def read_organization_complaints(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to retrieve organization's complaints ! {e}") from e
 
 # ROUTE 2 : Récupérer les statistiques / le décompte des plaintes d'une organisation
-@router.get("/{org_id}/complaints/stats")
+@router.get(
+"/{org_id}/complaints/stats", status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_permissions([Permissions.ORG_READ, Permissions.COMPLAINT_READ,]))]
+)
 def read_organization_complaint_stats(
     organization_id: int,
     db: Session = Depends(get_db)
@@ -158,3 +165,4 @@ def read_organization_complaint_stats(
     if not stats:
         return {"message": "Aucune plainte trouvée pour cette organisation", "data": {}}
     return {"organization_id": organization_id, "stats": stats}
+

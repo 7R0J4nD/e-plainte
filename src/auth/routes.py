@@ -5,13 +5,13 @@ from sqlalchemy.orm import Session
 from core.dependencies import get_current_user
 from core.database import get_db
 
-from core.exceptions import UserAlreadyExistsException, TooManyRequestException
+from core.exceptions import UserAlreadyExistsException, TooManyRequestException, RessourceNotFoundException, UnprocessableActionException
 
 from src.auth.schemas import LoginIn, TokenResponse, RefreshIn, ForgotPasswordRequest, ResetPasswordConfirm
 from src.auth.schemas import OTPVerify, OTPRequest
 from src.users.controllers import UserController
 from src.users.models import User
-from src.users.schemas import UserOut, UserUpdateProfile
+from src.users.schemas import UserOut, UserUpdateProfile, PasswordChangeRequest, UserUpdateRequest
 from src.auth.controllers import AuthController, OTPController
 
 
@@ -139,7 +139,7 @@ async def login(data: LoginIn, db: Session = Depends(get_db)):
 
 
 @router.post("/refresh", response_model=TokenResponse)
-def refresh(
+async def refresh(
         data: RefreshIn,
         db: Session = Depends(get_db)
 ):
@@ -172,7 +172,7 @@ def refresh(
 
 
 @router.post("/logout")
-def logout(
+async def logout(
         data: RefreshIn,
         db: Session = Depends(get_db)
 ):
@@ -199,7 +199,7 @@ def logout(
 
 
 @router.post("/logout-all")
-def logout_all(data: RefreshIn, db: Session = Depends(get_db)):
+async def logout_all(data: RefreshIn, db: Session = Depends(get_db)):
     """
         Comments: \n
             Log out the user from all active sessions and devices. \n
@@ -247,7 +247,7 @@ async def me(current_user: User = Depends(get_current_user)):
 
 
 @router.put("/me/complete-profile", response_model=UserOut)
-def complete_profile(
+async def complete_profile(
         profile_in: UserUpdateProfile,
         current_user: User = Depends(get_current_user),
         db: Session = Depends(get_db)
@@ -271,8 +271,56 @@ def complete_profile(
     return updated_user
 
 
+@router.put("/me/change-password", status_code=status.HTTP_200_OK)
+async def change_my_password(
+    data: PasswordChangeRequest,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """
+    Permet à l'utilisateur connecté de modifier son mot de passe de manière sécurisée.
+    """
+    print(current_user.id)
+    try:
+        return UserCtrl.change_password(db, current_user=current_user, password_data=data)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+    except UnprocessableActionException as uae:
+        raise HTTPException(status_code=400, detail=str(uae)) from uae
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update current user's password ! {str(e)}"
+        ) from e
+
+
+@router.put("/me/update-profile", status_code=status.HTTP_200_OK)
+async def update_my_profile(
+    data: UserUpdateRequest,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    """
+    Permet à l'utilisateur connecté de modifier son prénom et son nom.
+    """
+    try:
+        return UserCtrl.update_user(db, current_user=current_user, profile_data=data)
+
+    except RessourceNotFoundException as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update current user's password ! {str(e)}"
+        ) from e
+
+
 @router.post("/forgot-password", tags=["Auth"], status_code=status.HTTP_200_OK)
-def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+async def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """
         Comments: \n
             Check if the email of the user who forgot his password exists, then send an OTP code to that email. \n
@@ -302,7 +350,7 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
 
 
 @router.post("/reset-password", tags=["Auth"])
-def reset_password(payload: ResetPasswordConfirm, db: Session = Depends(get_db)):
+async def reset_password(payload: ResetPasswordConfirm, db: Session = Depends(get_db)):
     """
         Comments: \n
             Reset password. \n

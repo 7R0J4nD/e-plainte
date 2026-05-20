@@ -30,7 +30,8 @@ ComplaintCCtrl = ComplaintCategoryController()
 
 
 @router.post(
-    "", status_code=status.HTTP_201_CREATED, response_model=OrganizationCompetenceOut
+    "", status_code=status.HTTP_201_CREATED, response_model=OrganizationCompetenceOut,
+    dependencies=[Depends(require_permissions([Permissions.COMPETENCE_ORG_MANAGE, Permissions.COMPETENCE_ORG_CREATE]))]
 )
 def create_competence_rule(
     data: OrganizationCompetenceCreate,
@@ -49,7 +50,10 @@ def create_competence_rule(
         ) from e
 
 
-@router.get("", response_model=List[OrganizationCompetenceOut])
+@router.get(
+"", response_model=List[OrganizationCompetenceOut], status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_permissions([Permissions.COMPETENCE_ORG_MANAGE, Permissions.COMPETENCE_ORG_READ]))]
+)
 def list_competence_rules(
     db: Session = Depends(get_db),
     skip: int = Query(0, ge=0, description="Nombre d'éléments à sauter"),
@@ -71,7 +75,10 @@ def list_competence_rules(
         ) from e
 
 
-@router.delete("/{competence_id}", status_code=204)
+@router.delete(
+"/{competence_id}", status_code=204,
+    dependencies=[Depends(require_permissions([Permissions.COMPETENCE_ORG_MANAGE, Permissions.COMPETENCE_ORG_DELETE]))]
+)
 def remove_competence_rule(
     competence_id: int,
     db: Session = Depends(get_db)
