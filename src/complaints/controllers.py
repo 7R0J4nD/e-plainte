@@ -195,7 +195,7 @@ class ComplaintController:
             reference=ref,
             staff_writer_id=staff_writer_id,
             organization_id=org_id,
-            is_send_by_owner=is_send_by_owner
+            is_send_by_owner=is_send_by_owner,
             **data.model_dump(exclude={"country_code"})
         )
 

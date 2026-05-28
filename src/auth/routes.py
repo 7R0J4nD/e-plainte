@@ -24,7 +24,7 @@ OtpCtrl = OTPController()
 
 
 
-@router.post("/register/otp/send")
+@router.post("/register/otp/send", status_code=status.HTTP_200_OK)
 async def register_send_otp(payload: OTPRequest, db: Session = Depends(get_db)):
     """
         Comments: \n
@@ -88,7 +88,7 @@ async def resend_otp_code(payload: OTPRequest, db: Session = Depends(get_db)):
     return {"message": "A new OTP code has been sent to your email."}
 
 
-@router.post("/register/otp/verify", response_model=TokenResponse)
+@router.post("/register/otp/verify", response_model=TokenResponse, status_code=status.HTTP_200_OK)
 async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends(get_db)):
     """
         Comments: \n
@@ -120,7 +120,7 @@ async def verify_otp_and_register_user(payload: OTPVerify, db: Session = Depends
     return AuthCtrl.create_pair_and_store(db, user)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def login(data: LoginIn, db: Session = Depends(get_db)):
     """
         Comments: \n
@@ -138,7 +138,7 @@ async def login(data: LoginIn, db: Session = Depends(get_db)):
     return AuthCtrl.create_pair_and_store(db, user)
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post("/refresh", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def refresh(
         data: RefreshIn,
         db: Session = Depends(get_db)
@@ -171,7 +171,7 @@ async def refresh(
     return AuthCtrl.create_pair_and_store(db, user)
 
 
-@router.post("/logout")
+@router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
         data: RefreshIn,
         db: Session = Depends(get_db)
@@ -198,7 +198,7 @@ async def logout(
     return {"detail": "Successfully logged out and token revoked"}
 
 
-@router.post("/logout-all")
+@router.post("/logout-all", status_code=status.HTTP_200_OK)
 async def logout_all(data: RefreshIn, db: Session = Depends(get_db)):
     """
         Comments: \n
@@ -223,7 +223,7 @@ async def logout_all(data: RefreshIn, db: Session = Depends(get_db)):
     return {"detail": "Successfully logged out from all devices"}
 
 
-@router.get("/me", response_model=UserOut, tags=["Auth"])
+@router.get("/me", response_model=UserOut, status_code=status.HTTP_200_OK)
 async def me(current_user: User = Depends(get_current_user)):
     """
         Comments: \n
@@ -246,7 +246,7 @@ async def me(current_user: User = Depends(get_current_user)):
         ) from e
 
 
-@router.put("/me/complete-profile", response_model=UserOut)
+@router.put("/me/complete-profile", response_model=UserOut, status_code=status.HTTP_200_OK)
 async def complete_profile(
         profile_in: UserUpdateProfile,
         current_user: User = Depends(get_current_user),
@@ -319,7 +319,7 @@ async def update_my_profile(
         ) from e
 
 
-@router.post("/forgot-password", tags=["Auth"], status_code=status.HTTP_200_OK)
+@router.post("/forgot-password", status_code=status.HTTP_200_OK)
 async def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """
         Comments: \n
@@ -349,7 +349,7 @@ async def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(
     return {"message": "If this email exists, an OTP has been sent."}
 
 
-@router.post("/reset-password", tags=["Auth"])
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
 async def reset_password(payload: ResetPasswordConfirm, db: Session = Depends(get_db)):
     """
         Comments: \n
