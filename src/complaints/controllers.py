@@ -189,13 +189,20 @@ class ComplaintController:
             db, data.location_id, data.category_id
         )
 
-        # :TODO GERER LE CAS OU IL Y'A PAS D'ORGANISATION ATTRIBUÉ 
+        # :TODO GERER LE CAS OU IL Y'A PAS D'ORGANISATION ATTRIBUÉ
 
+        # 1. Initialiser l'objet de suivi (Follow-Up) avec ses valeurs par défaut
+        #db_follow_up = ComplaintFollowUp(
+            #description="Initialisation du suivi de la plainte."  # Requis car nullable=False
+        #)
+
+        # 2. Créer la plainte en y injectant le suivi via la relation
         db_complaint = Complaint(
             reference=ref,
             staff_writer_id=staff_writer_id,
             organization_id=org_id,
             is_send_by_owner=is_send_by_owner,
+            #follow_up=db_follow_up,
             **data.model_dump(exclude={"country_code"})
         )
 

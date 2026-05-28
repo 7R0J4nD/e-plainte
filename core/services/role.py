@@ -63,12 +63,25 @@ class RoleController:
 
     @staticmethod
     def delete_role(db: Session, code: str):
-        if code == "ADMIN" or code == "USER":
+        from src.users.models import User
+
+        if code.upper() in ["ADMIN", "USER"]:
             raise UnprocessableActionException("Access denied xxx !!! Why do you want to delete this role ?")
 
-        # :todo si au moins un utilisateur a un role, on empêche la suppression du rôle.
         db_role = db.query(Role).filter(Role.code == code.upper()).first()
+
         if db_role:
+            # Compte les utilisateurs actifs associés à ce rôle (exclut les soft-deleted)
+            user_count = db.query(User).filter(
+                User.role_code == db_role.code,
+                User.deleted_at is None
+            ).count()
+
+            if user_count > 0:
+                raise UnprocessableActionException(
+                    f"Cannot delete role '{code}': it is currently assigned to {user_count} user(s)."
+                )
+
             db.delete(db_role)
             db.commit()
             return True
